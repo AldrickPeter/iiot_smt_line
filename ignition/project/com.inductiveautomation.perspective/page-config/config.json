@@ -1,0 +1,11 @@
+{
+  "pages": {
+    "/": {
+      "viewPath": "Dashboard",
+      "title": "SMT Line Monitor"
+    }
+  },
+  "sharedDocks": {
+    "cornerPriority": "top-bottom"
+  }
+}

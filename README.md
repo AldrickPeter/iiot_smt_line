@@ -45,7 +45,7 @@ The system follows the five-layer IIoT stack, with data flowing from the simulat
 | 2 | L2 OPC UA server on the simulator tags | Next |
 | 3 | L3 Node-RED gateway: events, buffering, MQTT over TLS | Not started |
 | 4 | L4 cloud database and OEE calculations | Not started |
-| 5 | L5 Ignition dashboard as the HMI | Not started |
+| 5 | L5 Ignition dashboard as the HMI | [Perspective project ready for import](ignition/README.md); Gateway and L4 integration pending |
 | 6 | End-to-end validation with the three scripted faults | Not started |
 
 The dashboard is built in Ignition, since that is the platform used in our course. Ignition could do most of the stack by itself (it has its own OPC UA client, MQTT modules and historian), so one rule keeps the architecture honest: **Ignition reads only the L4 database views** and never calculates OEE, yield or Pareto itself. All metrics therefore come from one place, and the dashboard and the cloud cannot disagree.
@@ -158,9 +158,10 @@ viz/pygame_view.py        live view of one line or the factory
 scripts/                  headless runner
 contracts/                JSON Schemas, examples, OPC UA node list, view columns
 tools/oracle.py           expected output of every interface for any seed
+ignition/                L5: Perspective project, Named Queries and acceptance checklist
 tests/                    136 tests: simulator milestones and contract tests
 docs/                     ARCHITECTURE.md, INTERFACES.md, TESTING.md, figures/
 OEE_Monitoring_SMT_Line.pptx   project proposal presentation
 ```
 
-Still to be added by the layer owners: `opcua_server/` (L2), `edge/` (L3), `cloud/` (L4), `ignition/` (L5), `docker-compose.yml`, and the shared tools `tools/mqtt_replay.py` and `tools/compare_to_truth.py`.
+Still to be added by the layer owners: `opcua_server/` (L2), `edge/` (L3), `cloud/` (L4), `docker-compose.yml`, and the shared tools `tools/mqtt_replay.py` and `tools/compare_to_truth.py`.

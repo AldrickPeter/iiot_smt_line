@@ -1,0 +1,1801 @@
+{
+  "custom": {
+    "line": "line1",
+    "runId": null,
+    "shift": "*"
+  },
+  "params": {},
+  "props": {
+    "defaultSize": {
+      "width": 1200,
+      "height": 900
+    }
+  },
+  "propConfig": {
+    "custom.line": {
+      "binding": {
+        "type": "expr",
+        "config": {
+          "expression": "{/root/Filters/LineFilter/Line.props.value}"
+        }
+      }
+    },
+    "custom.shift": {
+      "binding": {
+        "type": "expr",
+        "config": {
+          "expression": "{/root/Filters/ShiftFilter/Shift.props.value}"
+        }
+      }
+    },
+    "custom.runId": {
+      "binding": {
+        "type": "query",
+        "config": {
+          "queryPath": "SelectedRun",
+          "returnFormat": "scalar",
+          "parameters": {
+            "line": "{view.custom.line}",
+            "run_choice": "{/root/Filters/RunFilter/Run.props.value}"
+          },
+          "polling": {
+            "enabled": true,
+            "rate": "5"
+          },
+          "cacheAndShare": true
+        }
+      }
+    }
+  },
+  "root": {
+    "type": "ia.container.flex",
+    "version": 0,
+    "meta": {
+      "name": "root"
+    },
+    "props": {
+      "direction": "column",
+      "style": {
+        "gap": "16px",
+        "padding": "20px",
+        "backgroundColor": "#f5f7fa",
+        "overflowY": "auto"
+      }
+    },
+    "children": [
+      {
+        "type": "ia.display.label",
+        "version": 0,
+        "props": {
+          "text": "SMT Line Monitor",
+          "style": {
+            "fontSize": "26px",
+            "fontWeight": 700,
+            "color": "#18222e"
+          }
+        },
+        "meta": {
+          "name": "Title"
+        },
+        "position": {
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "custom": {}
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "row",
+          "wrap": "wrap",
+          "style": {
+            "gap": "12px",
+            "maxWidth": "660px"
+          }
+        },
+        "meta": {
+          "name": "Filters"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.container.flex",
+            "version": 0,
+            "props": {
+              "direction": "column",
+              "style": {
+                "gap": "4px"
+              }
+            },
+            "meta": {
+              "name": "LineFilter"
+            },
+            "position": {
+              "basis": "145px",
+              "grow": 0,
+              "shrink": 1
+            },
+            "custom": {},
+            "children": [
+              {
+                "type": "ia.display.label",
+                "version": 0,
+                "props": {
+                  "text": "Production line",
+                  "style": {
+                    "fontSize": "13px",
+                    "fontWeight": 600
+                  }
+                },
+                "meta": {
+                  "name": "LineLabel"
+                },
+                "position": {
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "custom": {}
+              },
+              {
+                "type": "ia.input.dropdown",
+                "version": 0,
+                "props": {
+                  "value": "line1",
+                  "options": [
+                    {
+                      "value": "line1",
+                      "label": "Line 1"
+                    },
+                    {
+                      "value": "line2",
+                      "label": "Line 2"
+                    }
+                  ],
+                  "showClearIcon": false
+                },
+                "meta": {
+                  "name": "Line"
+                },
+                "position": {
+                  "basis": "36px",
+                  "shrink": 0
+                },
+                "custom": {}
+              }
+            ]
+          },
+          {
+            "type": "ia.container.flex",
+            "version": 0,
+            "props": {
+              "direction": "column",
+              "style": {
+                "gap": "4px"
+              }
+            },
+            "meta": {
+              "name": "RunFilter"
+            },
+            "position": {
+              "basis": "330px",
+              "grow": 1,
+              "shrink": 1
+            },
+            "custom": {},
+            "children": [
+              {
+                "type": "ia.display.label",
+                "version": 0,
+                "props": {
+                  "text": "Simulation run",
+                  "style": {
+                    "fontSize": "13px",
+                    "fontWeight": 600
+                  }
+                },
+                "meta": {
+                  "name": "RunLabel"
+                },
+                "position": {
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "custom": {}
+              },
+              {
+                "type": "ia.input.dropdown",
+                "version": 0,
+                "props": {
+                  "value": "__latest__",
+                  "options": [
+                    {
+                      "value": "__latest__",
+                      "label": "Latest run"
+                    }
+                  ],
+                  "showClearIcon": false
+                },
+                "meta": {
+                  "name": "Run"
+                },
+                "position": {
+                  "basis": "36px",
+                  "shrink": 0
+                },
+                "custom": {},
+                "propConfig": {
+                  "props.options": {
+                    "binding": {
+                      "type": "query",
+                      "config": {
+                        "queryPath": "RunChoices",
+                        "returnFormat": "json",
+                        "parameters": {},
+                        "polling": {
+                          "enabled": true,
+                          "rate": "5"
+                        },
+                        "cacheAndShare": true
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "ia.container.flex",
+            "version": 0,
+            "props": {
+              "direction": "column",
+              "style": {
+                "gap": "4px"
+              }
+            },
+            "meta": {
+              "name": "ShiftFilter"
+            },
+            "position": {
+              "basis": "145px",
+              "grow": 0,
+              "shrink": 1
+            },
+            "custom": {},
+            "children": [
+              {
+                "type": "ia.display.label",
+                "version": 0,
+                "props": {
+                  "text": "Shift (where available)",
+                  "style": {
+                    "fontSize": "13px",
+                    "fontWeight": 600
+                  }
+                },
+                "meta": {
+                  "name": "ShiftLabel"
+                },
+                "position": {
+                  "shrink": 0,
+                  "basis": "auto"
+                },
+                "custom": {}
+              },
+              {
+                "type": "ia.input.dropdown",
+                "version": 0,
+                "props": {
+                  "value": "*",
+                  "options": [
+                    {
+                      "value": "*",
+                      "label": "All shifts"
+                    },
+                    {
+                      "value": "A",
+                      "label": "Shift A"
+                    },
+                    {
+                      "value": "B",
+                      "label": "Shift B"
+                    },
+                    {
+                      "value": "C",
+                      "label": "Shift C"
+                    }
+                  ],
+                  "showClearIcon": false
+                },
+                "meta": {
+                  "name": "Shift"
+                },
+                "position": {
+                  "basis": "36px",
+                  "shrink": 0
+                },
+                "custom": {}
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ia.display.label",
+        "version": 0,
+        "props": {
+          "text": "No run data for this line.",
+          "style": {
+            "fontSize": "13px",
+            "color": "#485869"
+          }
+        },
+        "meta": {
+          "name": "ActiveRun"
+        },
+        "position": {
+          "shrink": 0,
+          "basis": "auto"
+        },
+        "custom": {},
+        "propConfig": {
+          "props.text": {
+            "binding": {
+              "type": "expr",
+              "config": {
+                "expression": "if(isNull({view.custom.runId}), \"No run data for this line.\", \"Run start: \" + left({view.custom.runId}, 14))"
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "meta": {
+          "name": "StationsSection"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "props": {
+              "text": "Station status",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "meta": {
+              "name": "StationsHeading"
+            },
+            "position": {
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.display.table",
+            "version": 0,
+            "props": {
+              "data": [],
+              "selection": {
+                "enableRowSelection": false
+              },
+              "columns": [
+                {
+                  "field": "station",
+                  "header": {
+                    "title": "Station"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "state",
+                  "header": {
+                    "title": "State"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "reason_code",
+                  "header": {
+                    "title": "Reason"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "product",
+                  "header": {
+                    "title": "Product"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "since_ts",
+                  "header": {
+                    "title": "Since"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 170,
+                  "render": "date",
+                  "dateFormat": "YYYY-MM-DD HH:mm:ss"
+                }
+              ],
+              "style": {
+                "border": "1px solid #d6dce3",
+                "borderRadius": "4px",
+                "backgroundColor": "#ffffff"
+              },
+              "pager": {
+                "top": false,
+                "bottom": false
+              },
+              "emptyMessage": {
+                "noData": {
+                  "text": "No rows for this selection."
+                }
+              }
+            },
+            "meta": {
+              "name": "Stations"
+            },
+            "position": {
+              "basis": "242px",
+              "shrink": 0
+            },
+            "custom": {},
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "type": "query",
+                  "config": {
+                    "queryPath": "Stations",
+                    "returnFormat": "json",
+                    "parameters": {
+                      "run_id": "{view.custom.runId}",
+                      "line": "{view.custom.line}"
+                    },
+                    "polling": {
+                      "enabled": true,
+                      "rate": "5"
+                    },
+                    "cacheAndShare": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "meta": {
+          "name": "BuffersSection"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "props": {
+              "text": "Buffer levels",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "meta": {
+              "name": "BuffersHeading"
+            },
+            "position": {
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.display.table",
+            "version": 0,
+            "props": {
+              "data": [],
+              "selection": {
+                "enableRowSelection": false
+              },
+              "columns": [
+                {
+                  "field": "buffer",
+                  "header": {
+                    "title": "Buffer"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "level",
+                  "header": {
+                    "title": "Boards"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "capacity",
+                  "header": {
+                    "title": "Capacity"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "ts",
+                  "header": {
+                    "title": "Updated"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 170,
+                  "render": "date",
+                  "dateFormat": "YYYY-MM-DD HH:mm:ss"
+                }
+              ],
+              "style": {
+                "border": "1px solid #d6dce3",
+                "borderRadius": "4px",
+                "backgroundColor": "#ffffff"
+              },
+              "pager": {
+                "top": false,
+                "bottom": false
+              },
+              "emptyMessage": {
+                "noData": {
+                  "text": "No rows for this selection."
+                }
+              }
+            },
+            "meta": {
+              "name": "Buffers"
+            },
+            "position": {
+              "basis": "208px",
+              "shrink": 0
+            },
+            "custom": {},
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "type": "query",
+                  "config": {
+                    "queryPath": "Buffers",
+                    "returnFormat": "json",
+                    "parameters": {
+                      "run_id": "{view.custom.runId}",
+                      "line": "{view.custom.line}"
+                    },
+                    "polling": {
+                      "enabled": true,
+                      "rate": "5"
+                    },
+                    "cacheAndShare": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "meta": {
+          "name": "LineOEESection"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "props": {
+              "text": "Line OEE by shift",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "meta": {
+              "name": "LineOEEHeading"
+            },
+            "position": {
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.display.table",
+            "version": 0,
+            "props": {
+              "data": [],
+              "selection": {
+                "enableRowSelection": false
+              },
+              "columns": [
+                {
+                  "field": "shift",
+                  "header": {
+                    "title": "Shift"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "shift_start",
+                  "header": {
+                    "title": "Shift start"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 170,
+                  "render": "date",
+                  "dateFormat": "YYYY-MM-DD HH:mm:ss"
+                },
+                {
+                  "field": "good_out",
+                  "header": {
+                    "title": "Good boards"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "oee",
+                  "header": {
+                    "title": "OEE"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 106,
+                  "render": "number",
+                  "numberFormat": "0.0%"
+                }
+              ],
+              "style": {
+                "border": "1px solid #d6dce3",
+                "borderRadius": "4px",
+                "backgroundColor": "#ffffff"
+              },
+              "pager": {
+                "top": false,
+                "bottom": false
+              },
+              "emptyMessage": {
+                "noData": {
+                  "text": "No rows for this selection."
+                }
+              }
+            },
+            "meta": {
+              "name": "LineOEE"
+            },
+            "position": {
+              "basis": "148px",
+              "shrink": 0
+            },
+            "custom": {},
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "type": "query",
+                  "config": {
+                    "queryPath": "LineOEE",
+                    "returnFormat": "json",
+                    "parameters": {
+                      "run_id": "{view.custom.runId}",
+                      "line": "{view.custom.line}",
+                      "shift": "{view.custom.shift}"
+                    },
+                    "polling": {
+                      "enabled": true,
+                      "rate": "5"
+                    },
+                    "cacheAndShare": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "meta": {
+          "name": "StationOEESection"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "props": {
+              "text": "Station OEE by shift",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "meta": {
+              "name": "StationOEEHeading"
+            },
+            "position": {
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.display.table",
+            "version": 0,
+            "props": {
+              "data": [],
+              "selection": {
+                "enableRowSelection": false
+              },
+              "columns": [
+                {
+                  "field": "station",
+                  "header": {
+                    "title": "Station"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "shift",
+                  "header": {
+                    "title": "Shift"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "shift_start",
+                  "header": {
+                    "title": "Shift start"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 170,
+                  "render": "date",
+                  "dateFormat": "YYYY-MM-DD HH:mm:ss"
+                },
+                {
+                  "field": "availability",
+                  "header": {
+                    "title": "Availability"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 106,
+                  "render": "number",
+                  "numberFormat": "0.0%"
+                },
+                {
+                  "field": "performance",
+                  "header": {
+                    "title": "Performance"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 106,
+                  "render": "number",
+                  "numberFormat": "0.0%"
+                },
+                {
+                  "field": "quality",
+                  "header": {
+                    "title": "Quality"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 106,
+                  "render": "number",
+                  "numberFormat": "0.0%"
+                },
+                {
+                  "field": "oee",
+                  "header": {
+                    "title": "OEE"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 106,
+                  "render": "number",
+                  "numberFormat": "0.0%"
+                },
+                {
+                  "field": "starved_s",
+                  "header": {
+                    "title": "Starved (s)"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "number",
+                  "numberFormat": "0,0.0"
+                },
+                {
+                  "field": "blocked_s",
+                  "header": {
+                    "title": "Blocked (s)"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "number",
+                  "numberFormat": "0,0.0"
+                }
+              ],
+              "style": {
+                "border": "1px solid #d6dce3",
+                "borderRadius": "4px",
+                "backgroundColor": "#ffffff"
+              },
+              "pager": {
+                "top": false,
+                "bottom": false
+              },
+              "emptyMessage": {
+                "noData": {
+                  "text": "No rows for this selection."
+                }
+              }
+            },
+            "meta": {
+              "name": "StationOEE"
+            },
+            "position": {
+              "basis": "242px",
+              "shrink": 0
+            },
+            "custom": {},
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "type": "query",
+                  "config": {
+                    "queryPath": "StationOEE",
+                    "returnFormat": "json",
+                    "parameters": {
+                      "run_id": "{view.custom.runId}",
+                      "line": "{view.custom.line}",
+                      "shift": "{view.custom.shift}"
+                    },
+                    "polling": {
+                      "enabled": true,
+                      "rate": "5"
+                    },
+                    "cacheAndShare": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "meta": {
+          "name": "DowntimeSection"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "props": {
+              "text": "Downtime ranked by duration",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "meta": {
+              "name": "DowntimeHeading"
+            },
+            "position": {
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.display.table",
+            "version": 0,
+            "props": {
+              "data": [],
+              "selection": {
+                "enableRowSelection": false
+              },
+              "columns": [
+                {
+                  "field": "station",
+                  "header": {
+                    "title": "Station"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "reason_code",
+                  "header": {
+                    "title": "Reason"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "state",
+                  "header": {
+                    "title": "State"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "total_s",
+                  "header": {
+                    "title": "Duration (s)"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "number",
+                  "numberFormat": "0,0.0"
+                },
+                {
+                  "field": "occurrences",
+                  "header": {
+                    "title": "Stops"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "shift",
+                  "header": {
+                    "title": "Shift"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                }
+              ],
+              "style": {
+                "border": "1px solid #d6dce3",
+                "borderRadius": "4px",
+                "backgroundColor": "#ffffff"
+              },
+              "pager": {
+                "top": false,
+                "bottom": false
+              },
+              "emptyMessage": {
+                "noData": {
+                  "text": "No rows for this selection."
+                }
+              }
+            },
+            "meta": {
+              "name": "Downtime"
+            },
+            "position": {
+              "basis": "223px",
+              "shrink": 0
+            },
+            "custom": {},
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "type": "query",
+                  "config": {
+                    "queryPath": "Downtime",
+                    "returnFormat": "json",
+                    "parameters": {
+                      "run_id": "{view.custom.runId}",
+                      "line": "{view.custom.line}",
+                      "shift": "{view.custom.shift}"
+                    },
+                    "polling": {
+                      "enabled": true,
+                      "rate": "5"
+                    },
+                    "cacheAndShare": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "meta": {
+          "name": "TimelineSection"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "props": {
+              "text": "Recent station state changes",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "meta": {
+              "name": "TimelineHeading"
+            },
+            "position": {
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.display.table",
+            "version": 0,
+            "props": {
+              "data": [],
+              "selection": {
+                "enableRowSelection": false
+              },
+              "columns": [
+                {
+                  "field": "station",
+                  "header": {
+                    "title": "Station"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "state",
+                  "header": {
+                    "title": "State"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "reason_code",
+                  "header": {
+                    "title": "Reason"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "start_ts",
+                  "header": {
+                    "title": "Started"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 170,
+                  "render": "date",
+                  "dateFormat": "YYYY-MM-DD HH:mm:ss"
+                },
+                {
+                  "field": "end_ts",
+                  "header": {
+                    "title": "Ended"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 170,
+                  "render": "date",
+                  "dateFormat": "YYYY-MM-DD HH:mm:ss"
+                }
+              ],
+              "style": {
+                "border": "1px solid #d6dce3",
+                "borderRadius": "4px",
+                "backgroundColor": "#ffffff"
+              },
+              "pager": {
+                "top": false,
+                "bottom": false
+              },
+              "emptyMessage": {
+                "noData": {
+                  "text": "No rows for this selection."
+                }
+              }
+            },
+            "meta": {
+              "name": "Timeline"
+            },
+            "position": {
+              "basis": "223px",
+              "shrink": 0
+            },
+            "custom": {},
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "type": "query",
+                  "config": {
+                    "queryPath": "Timeline",
+                    "returnFormat": "json",
+                    "parameters": {
+                      "run_id": "{view.custom.runId}",
+                      "line": "{view.custom.line}"
+                    },
+                    "polling": {
+                      "enabled": true,
+                      "rate": "5"
+                    },
+                    "cacheAndShare": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "meta": {
+          "name": "QualitySection"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "props": {
+              "text": "First-pass yield by shift",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "meta": {
+              "name": "QualityHeading"
+            },
+            "position": {
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.display.table",
+            "version": 0,
+            "props": {
+              "data": [],
+              "selection": {
+                "enableRowSelection": false
+              },
+              "columns": [
+                {
+                  "field": "shift",
+                  "header": {
+                    "title": "Shift"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "finished",
+                  "header": {
+                    "title": "Finished"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "good",
+                  "header": {
+                    "title": "Good"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "rework",
+                  "header": {
+                    "title": "Rework"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "scrap",
+                  "header": {
+                    "title": "Scrap"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "fpy",
+                  "header": {
+                    "title": "First-pass yield"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 106,
+                  "render": "number",
+                  "numberFormat": "0.0%"
+                }
+              ],
+              "style": {
+                "border": "1px solid #d6dce3",
+                "borderRadius": "4px",
+                "backgroundColor": "#ffffff"
+              },
+              "pager": {
+                "top": false,
+                "bottom": false
+              },
+              "emptyMessage": {
+                "noData": {
+                  "text": "No rows for this selection."
+                }
+              }
+            },
+            "meta": {
+              "name": "Quality"
+            },
+            "position": {
+              "basis": "148px",
+              "shrink": 0
+            },
+            "custom": {},
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "type": "query",
+                  "config": {
+                    "queryPath": "Quality",
+                    "returnFormat": "json",
+                    "parameters": {
+                      "run_id": "{view.custom.runId}",
+                      "line": "{view.custom.line}",
+                      "shift": "{view.custom.shift}"
+                    },
+                    "polling": {
+                      "enabled": true,
+                      "rate": "5"
+                    },
+                    "cacheAndShare": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "meta": {
+          "name": "RejectBlameSection"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "props": {
+              "text": "Rejects ranked by attributed cause",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "meta": {
+              "name": "RejectBlameHeading"
+            },
+            "position": {
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.display.table",
+            "version": 0,
+            "props": {
+              "data": [],
+              "selection": {
+                "enableRowSelection": false
+              },
+              "columns": [
+                {
+                  "field": "blamed_station",
+                  "header": {
+                    "title": "Attributed station"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "defect_type",
+                  "header": {
+                    "title": "Defect"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "count",
+                  "header": {
+                    "title": "Count"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "shift",
+                  "header": {
+                    "title": "Shift"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                }
+              ],
+              "style": {
+                "border": "1px solid #d6dce3",
+                "borderRadius": "4px",
+                "backgroundColor": "#ffffff"
+              },
+              "pager": {
+                "top": false,
+                "bottom": false
+              },
+              "emptyMessage": {
+                "noData": {
+                  "text": "No rows for this selection."
+                }
+              }
+            },
+            "meta": {
+              "name": "RejectBlame"
+            },
+            "position": {
+              "basis": "223px",
+              "shrink": 0
+            },
+            "custom": {},
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "type": "query",
+                  "config": {
+                    "queryPath": "RejectBlame",
+                    "returnFormat": "json",
+                    "parameters": {
+                      "run_id": "{view.custom.runId}",
+                      "line": "{view.custom.line}",
+                      "shift": "{view.custom.shift}"
+                    },
+                    "polling": {
+                      "enabled": true,
+                      "rate": "5"
+                    },
+                    "cacheAndShare": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "meta": {
+          "name": "OutputSection"
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "props": {
+              "text": "Output vs. target",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "meta": {
+              "name": "OutputHeading"
+            },
+            "position": {
+              "shrink": 0,
+              "basis": "auto"
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.display.table",
+            "version": 0,
+            "props": {
+              "data": [],
+              "selection": {
+                "enableRowSelection": false
+              },
+              "columns": [
+                {
+                  "field": "product",
+                  "header": {
+                    "title": "Product"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "target_qty",
+                  "header": {
+                    "title": "Target"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "good_out",
+                  "header": {
+                    "title": "Good boards"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                },
+                {
+                  "field": "due_ts",
+                  "header": {
+                    "title": "Due"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 170,
+                  "render": "date",
+                  "dateFormat": "YYYY-MM-DD HH:mm:ss"
+                },
+                {
+                  "field": "on_track",
+                  "header": {
+                    "title": "On track"
+                  },
+                  "visible": true,
+                  "sortable": true,
+                  "resizable": true,
+                  "editable": false,
+                  "width": 125,
+                  "render": "auto"
+                }
+              ],
+              "style": {
+                "border": "1px solid #d6dce3",
+                "borderRadius": "4px",
+                "backgroundColor": "#ffffff"
+              },
+              "pager": {
+                "top": false,
+                "bottom": false
+              },
+              "emptyMessage": {
+                "noData": {
+                  "text": "No rows for this selection."
+                }
+              }
+            },
+            "meta": {
+              "name": "Output"
+            },
+            "position": {
+              "basis": "148px",
+              "shrink": 0
+            },
+            "custom": {},
+            "propConfig": {
+              "props.data": {
+                "binding": {
+                  "type": "query",
+                  "config": {
+                    "queryPath": "Output",
+                    "returnFormat": "json",
+                    "parameters": {
+                      "run_id": "{view.custom.runId}",
+                      "line": "{view.custom.line}"
+                    },
+                    "polling": {
+                      "enabled": true,
+                      "rate": "5"
+                    },
+                    "cacheAndShare": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
