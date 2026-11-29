@@ -6,6 +6,7 @@ is the single source of truth for "what happened when".
 """
 
 import csv
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -74,9 +75,20 @@ class EventLog:
 
     def __init__(self) -> None:
         self.events: list[Event] = []
+        self._listeners: list[Callable[[Event], None]] = []
 
     def record(self, event: Event) -> None:
         self.events.append(event)
+        for listener in self._listeners:
+            listener(event)
+
+    def add_listener(self, listener: Callable[[Event], None]) -> None:
+        """Call `listener(event)` for every event recorded from now on, in order.
+
+        Events recorded before this call (e.g. each station's initial state,
+        logged when the line is built) are not replayed: read `events` for those.
+        """
+        self._listeners.append(listener)
 
     def for_station(self, station: str) -> list[Event]:
         return [e for e in self.events if e.station == station]
