@@ -42,7 +42,7 @@ The system follows the five-layer IIoT stack, with data flowing from the simulat
 |---|---|---|
 | 1 | L1 simulator and OEE metrics | Done |
 | — | Contracts, test tools and contract tests | Done (`contracts/`, `tools/oracle.py`, `tests/test_contracts.py`) |
-| 2 | L2 OPC UA server on the simulator tags | Next |
+| 2 | L2 OPC UA server on the simulator tags | [Done](opcua_server/README.md): asyncua server, paced or unpaced, streams equal the oracle's I2 output |
 | 3 | L3 Node-RED gateway: events, buffering, MQTT over TLS | Not started |
 | 4 | L4 cloud database and OEE calculations | [Done](cloud/README.md): TimescaleDB schema, MQTT ingest, I4 views, `mqtt_replay.py`, `compare_to_truth.py`; Docker stack not yet run end to end |
 | 5 | L5 Ignition dashboard as the HMI | [Perspective project ready for import](ignition/README.md); Gateway and L4 integration pending |
@@ -95,7 +95,7 @@ pip install -r requirements.txt
 python -m pytest
 ```
 
-The suite contains 136 tests (108 simulator tests grouped by milestone, plus 28 contract tests) and takes approximately two minutes. With `pip install -r cloud/requirements.txt` it also runs the 37 L4 database tests in `cloud/tests/` (173 in all, about four minutes); they start their own throwaway PostgreSQL. The main entry points are listed below.
+The suite contains 148 tests (112 simulator tests grouped by milestone, 28 contract tests and 8 OPC UA server tests) and takes approximately two minutes. With `pip install -r cloud/requirements.txt` it also runs the 37 L4 database tests in `cloud/tests/` (185 in all, about four minutes); they start their own throwaway PostgreSQL. The main entry points are listed below.
 
 ```bash
 python scripts/run_headless.py --hours 24                        # one line, full metrics report
@@ -103,6 +103,7 @@ python scripts/run_headless.py --factory --hours 24              # both lines
 python scripts/run_headless.py --scenario nozzle_fault --seed 1  # an injected fault (add --baseline to compare)
 python viz/pygame_view.py --factory                              # live view of both lines
 python tools/oracle.py --scenario nozzle_fault --seed 1 --hours 1 --epoch 2026-10-21T06:00:00Z --out out/oracle
+python -m opcua_server --factory                                 # L2: OPC UA server on opc.tcp://0.0.0.0:4840/smt/
 ```
 
 In the viewer, Up/Down changes the simulation speed from 1x to 3600x, Space pauses, Tab selects a station, and Left/Right changes that station's speed. The last command writes the expected output of every interface for that run to `out/oracle/` (Section 7).
@@ -162,13 +163,12 @@ tools/mqtt_replay.py      publish a run's I3 messages (or store them straight in
 tools/compare_to_truth.py check the L4 views against the simulator for a run id
 ignition/                L5: Perspective project, Named Queries and acceptance checklist
 cloud/                    L4: SQL schema and I4 views, MQTT ingest, master-data seed, Docker stack, tests
-tests/                    136 tests: simulator milestones and contract tests
+opcua_server/             L2: asyncua OPC UA server around the simulator, and its tests
+tests/                    simulator milestone tests and contract tests
 docs/                     ARCHITECTURE.md, INTERFACES.md, TESTING.md, figures/
 OEE_Monitoring_SMT_Line.pptx   project proposal presentation
 ```
 
-Still to be added by the layer owners: `opcua_server/` (L2).
-
 The L3 Node-RED flow and run instructions are in [edge/README.md](edge/README.md).
-The root `docker-compose.yml` includes the cloud services and Node-RED edge. The
-OPC UA server (`opcua_server/`, L2) is still to be added by its layer owner.
+The root `docker-compose.yml` includes the cloud services and Node-RED edge. Run the
+OPC UA server (`python -m opcua_server --factory`, see [opcua_server/README.md](opcua_server/README.md)) on the host for the edge to connect to.

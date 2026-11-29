@@ -16,7 +16,7 @@ typed run, station, and buffer tags, then publishes I3 messages to Mosquitto.
 3. Open the Node-RED editor at port 1880. In the `Mosquitto TLS` broker config,
    set username `edge-lab` and the value of `MQTT_EDGE_PASSWORD` from
    `cloud/.env`. Save and deploy.
-4. Run the simulator's OPC UA server on the Docker host at
+4. Run the simulator's OPC UA server (`python -m opcua_server --factory`) on the Docker host at
    `opc.tcp://<host>:4840/smt/`. The imported endpoint defaults to
    `opc.tcp://host.docker.internal:4840/smt/`, which works with Docker Desktop;
    change it in the endpoint config on Linux or when Node-RED runs natively.

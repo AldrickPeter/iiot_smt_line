@@ -164,6 +164,16 @@ class Simulator:
         for _ in range(n_ticks):
             self.step()
 
+    def add_board_listener(self, listener: Callable[[Board], None]) -> None:
+        """Call `listener(board)` once for every board that leaves the line.
+
+        That is a good board reaching the line exit or a board landing in an
+        inspection station's reject bin, at the moment it arrives there.
+        Listeners already on those bins (e.g. order tracking) keep working.
+        """
+        for bin_ in [self.sink] + [st.rejects for st in self.stations if getattr(st, "rejects", None) is not None]:
+            bin_.on_arrival = _chain_listeners(bin_.on_arrival, listener)
+
     # ---- inspection -------------------------------------------------------
 
     def station(self, name: str) -> Station:
@@ -225,3 +235,14 @@ class Simulator:
         for buf in self.buffers:
             tags[buf.name] = {"level": len(buf), "capacity": buf.capacity}
         return tags
+
+
+def _chain_listeners(first: Callable[[Board], None] | None,
+                     second: Callable[[Board], None]) -> Callable[[Board], None]:
+    if first is None:
+        return second
+
+    def both(board: Board) -> None:
+        first(board)
+        second(board)
+    return both
