@@ -1,0 +1,8 @@
+numpy>=1.26
+pyyaml>=6.0
+jsonschema>=4.18
+psycopg[binary]>=3.1
+paho-mqtt>=2.0
+# tests only: a private PostgreSQL when L4_TEST_DSN is not set
+pgserver>=0.1; platform_machine != "aarch64"
+pytest>=8.0

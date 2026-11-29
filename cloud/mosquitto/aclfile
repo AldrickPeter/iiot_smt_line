@@ -1,0 +1,12 @@
+# edge-* and replay publish smt/v1/#; ingest subscribes to it.
+user edge-line1
+topic write smt/v1/#
+
+user edge-lab
+topic write smt/v1/#
+
+user replay
+topic write smt/v1/#
+
+user ingest
+topic read smt/v1/#

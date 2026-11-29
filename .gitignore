@@ -6,3 +6,10 @@ venv/
 out/
 *.egg-info/
 .claude/
+
+# L4 secrets: only cloud/certs/ca.crt is committed
+cloud/.env
+.env
+cloud/certs/*.key
+cloud/certs/*.srl
+cloud/certs/broker.crt

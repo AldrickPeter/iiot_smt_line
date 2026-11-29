@@ -1,0 +1,81 @@
+# L4 stack: Mosquitto (TLS, per-client passwords) and the ingest service, writing to
+# the hosted PostgreSQL in DATABASE_URL (Timescale Cloud, Neon, ...).
+#
+#   cd cloud
+#   cp .env.example .env            # DATABASE_URL + passwords
+#   sh certs/make_certs.sh broker   # CA + broker cert; commit only certs/ca.crt
+#   docker compose up -d            # broker + ingest -> hosted database
+#
+# No hosted database? `docker compose --profile local-db up -d` also starts a
+# local TimescaleDB, and the ingest uses it when DATABASE_URL is not set.
+#
+# On a cloud VM nothing changes except the hostname in the broker certificate
+# and the firewall (open 8883 for the edge). The L3 owner's root
+# docker-compose.yml can include this file.
+
+name: smt-l4
+
+services:
+  db:   # only with --profile local-db
+    image: timescale/timescaledb:latest-pg16
+    profiles: ["local-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smt
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      DASHBOARD_RO_PASSWORD: ${DASHBOARD_RO_PASSWORD:-}
+      INGEST_PASSWORD: ${INGEST_PASSWORD:-}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./sql:/l4/sql:ro
+      - ./docker/initdb.sh:/docker-entrypoint-initdb.d/50-l4.sh:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smt"]
+      interval: 5s
+      retries: 20
+
+  broker:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    environment:
+      MQTT_INGEST_PASSWORD: ${MQTT_INGEST_PASSWORD:?set in .env}
+      MQTT_EDGE_PASSWORD: ${MQTT_EDGE_PASSWORD:?set in .env}
+      MQTT_REPLAY_PASSWORD: ${MQTT_REPLAY_PASSWORD:?set in .env}
+    entrypoint: ["/bin/sh", "/mosquitto/start.sh"]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/aclfile:/mosquitto/config/aclfile:ro
+      - ./mosquitto/start.sh:/mosquitto/start.sh:ro
+      - ./certs:/mosquitto/certs:ro
+      - brokerdata:/mosquitto/data
+    ports:
+      - "8883:8883"
+
+  ingest:
+    build:
+      context: ..
+      dockerfile: cloud/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy, required: false}
+      broker: {condition: service_started}
+    environment:
+      # Hosted: INGEST_DATABASE_URL (the ingest login) or DATABASE_URL; sslmode=require is enforced.
+      # Local profile: the compose db service.
+      DATABASE_URL: ${INGEST_DATABASE_URL:-${DATABASE_URL:-postgresql://ingest:${INGEST_PASSWORD}@db:5432/smt}}
+      L4_APPLY_SCHEMA: "0"          # apply it once as the owner: python -m cloud.ingest.db
+      MQTT_HOST: broker
+      MQTT_PORT: "8883"
+      MQTT_USER: ingest
+      MQTT_PASSWORD: ${MQTT_INGEST_PASSWORD}
+      MQTT_CA: /app/cloud/certs/ca.crt
+      MQTT_CLIENT_ID: ingest-1
+    volumes:
+      - ./certs/ca.crt:/app/cloud/certs/ca.crt:ro
+
+volumes:
+  dbdata:
+  brokerdata:

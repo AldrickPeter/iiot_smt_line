@@ -7,4 +7,4 @@ requires-python = ">=3.11"
 [tool.pytest.ini_options]
 # Lets tests and scripts `import smt_sim` without installing the package.
 pythonpath = ["."]
-testpaths = ["tests"]
+testpaths = ["tests", "cloud/tests"]
