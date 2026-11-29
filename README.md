@@ -167,4 +167,8 @@ docs/                     ARCHITECTURE.md, INTERFACES.md, TESTING.md, figures/
 OEE_Monitoring_SMT_Line.pptx   project proposal presentation
 ```
 
-Still to be added by the layer owners: `opcua_server/` (L2), `edge/` (L3) and the root `docker-compose.yml` (L3, which can include `cloud/docker-compose.yml`).
+Still to be added by the layer owners: `opcua_server/` (L2).
+
+The L3 Node-RED flow and run instructions are in [edge/README.md](edge/README.md).
+The root `docker-compose.yml` includes the cloud services and Node-RED edge. The
+OPC UA server (`opcua_server/`, L2) is still to be added by its layer owner.
