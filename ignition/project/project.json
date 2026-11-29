@@ -1,0 +1,7 @@
+{
+  "title": "SMT Line Monitor",
+  "description": "Read-only Perspective dashboard for the simulated SMT assembly lines.",
+  "enabled": true,
+  "inheritable": false,
+  "parent": ""
+}
