@@ -4,6 +4,7 @@ topic write smt/v1/#
 
 user edge-lab
 topic write smt/v1/#
+topic read smt/v1/#
 
 user replay
 topic write smt/v1/#

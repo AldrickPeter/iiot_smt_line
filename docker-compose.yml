@@ -1,0 +1,24 @@
+include:
+  - path: ./cloud/docker-compose.yml
+    env_file: ./cloud/.env
+
+services:
+  edge:
+    build:
+      context: ./edge
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1880:1880"
+    volumes:
+      - edge-data:/data
+      - ./cloud/certs/ca.crt:/data/certs/ca.crt:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      TZ: UTC
+      EDGE_LINES: ${EDGE_LINES:-line1,line2}
+    # The OPC UA simulator server (L2) runs on the host at port 4840.
+
+volumes:
+  edge-data:

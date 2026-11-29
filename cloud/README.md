@@ -56,7 +56,7 @@ python tools/compare_to_truth.py --run-id 20261021T0600Z-s1-nozzle_fault
 
 ```bash
 cd cloud
-sh certs/make_certs.sh broker localhost   # add the VM's DNS name / IP for a cloud deployment
+sh certs/make_certs.sh broker localhost host.docker.internal   # add the VM's DNS name / IP for a cloud deployment
 docker compose up -d                      # Mosquitto + ingest, writing to DATABASE_URL
 python ../tools/mqtt_replay.py --scenario nozzle_fault --seed 1 --hours 1 --epoch 2026-10-21T06:00:00Z     --host localhost --port 8883 --ca certs/ca.crt --user replay --password <MQTT_REPLAY_PASSWORD>
 ```

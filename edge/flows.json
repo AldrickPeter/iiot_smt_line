@@ -1,0 +1,412 @@
+[
+  {
+    "id": "edge-tab",
+    "type": "tab",
+    "label": "SMT IIoT Edge v1",
+    "disabled": false,
+    "info": "L3 OPC UA to MQTT gateway. See edge/README.md."
+  },
+  {
+    "id": "opc-endpoint",
+    "type": "OpcUa-Endpoint",
+    "endpoint": "opc.tcp://host.docker.internal:4840/smt/",
+    "secpol": "None",
+    "secmode": "None",
+    "login": false,
+    "name": "Simulator OPC UA (I2)"
+  },
+  {
+    "id": "opc-init",
+    "type": "inject",
+    "z": "edge-tab",
+    "name": "Start OPC UA subscriptions",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "2",
+    "topic": "ns=0;i=2255",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 100,
+    "wires": [
+      [
+        "ns-read"
+      ]
+    ]
+  },
+  {
+    "id": "ns-read",
+    "type": "OpcUa-Client",
+    "z": "edge-tab",
+    "endpoint": "opc-endpoint",
+    "action": "read",
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "folderName4PKI": "",
+    "name": "Read namespace table",
+    "x": 430,
+    "y": 100,
+    "wires": [
+      [
+        "build-subscriptions"
+      ]
+    ]
+  },
+  {
+    "id": "build-subscriptions",
+    "type": "function",
+    "z": "edge-tab",
+    "name": "Resolve namespace + monitor I2",
+    "func": "// Resolve the namespace URI at runtime (INTERFACES §3); never assume ns=2.\nconst raw = msg.payload?.value?.value ?? msg.payload?.value ?? msg.payload;\nconst namespaces = Array.isArray(raw) ? raw : (Array.isArray(raw?.value) ? raw.value : null);\nif (!namespaces) { node.status({fill:'red',shape:'ring',text:'NamespaceArray read failed'}); return null; }\nconst ns = namespaces.indexOf('urn:smt-line:sim');\nif (ns < 0) { node.status({fill:'red',shape:'ring',text:'SMT namespace missing'}); return null; }\nconst lines=(env.get('EDGE_LINES')||'line1,line2').split(',').map(x=>x.trim()).filter(x=>/^line[0-9]+$/.test(x));\nif(!lines.length){node.status({fill:'red',shape:'ring',text:'EDGE_LINES is empty'});return null;}\nflow.set('active_lines',lines,'file');\nconst items=[]; const add=(path,queueSize=1,samplingInterval=1000)=>items.push({nodeId:`ns=${ns};s=${path}`,queueSize,interval:String(samplingInterval)});\nfor (const line of lines) {\n  add(`${line}.Stream.LastEvent`,1000,0); add(`${line}.Stream.LastBoard`,1000,0);\n  for (const station of ['printer','spi','pnp','reflow','aoi','ict']) {\n    for (const tag of ['PartCount','RejectCount','SpeedPct','Product','Extra.parts_CTRL-BOARD-A','Extra.parts_SENSOR-BOARD-B','Extra.parts_POWER-BOARD-C']) add(`${line}.${station}.${tag}`);\n    const extraByStation={printer:['paste_g','prints_since_wipe','stencil_cycles'],pnp:[...Array.from({length:12},(_,i)=>`slot${i+1}_part`),...Array.from({length:12},(_,i)=>`slot${i+1}_qty`),'mispick_count'],reflow:['peak_zone_offset_c']};\n    for(const extra of (extraByStation[station]||[])) add(`${line}.${station}.Extra.${extra}`);\n    // Station state is included for live status recovery after a Node-RED restart.\n    add(`${line}.${station}.State`); add(`${line}.${station}.ReasonCode`);\n  }\n  for (const b of ['buf_printer_spi','buf_spi_pnp','buf_pnp_reflow','buf_reflow_aoi','buf_aoi_ict']) { add(`${line}.Buffers.${b}.Level`); add(`${line}.Buffers.${b}.Capacity`); }\n}\nfor (const tag of ['RunId','Epoch','SimTime','SpeedFactor','Scenario']) add(`Run.${tag}`);\nnode.status({fill:'green',shape:'dot',text:`Monitoring ${items.length} nodes (ns=${ns})`}); return [items.map(i=>({topic:i.nodeId,interval:i.interval,queueSize:i.queueSize,payload:''}))];",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 700,
+    "y": 100,
+    "wires": [
+      [
+        "opc-subscribe"
+      ]
+    ]
+  },
+  {
+    "id": "opc-subscribe",
+    "type": "OpcUa-Client",
+    "z": "edge-tab",
+    "endpoint": "opc-endpoint",
+    "action": "subscribe",
+    "deadbandtype": "a",
+    "deadbandvalue": 0,
+    "time": 1,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "folderName4PKI": "",
+    "name": "Subscribe I2 streams and tags",
+    "x": 990,
+    "y": 100,
+    "wires": [
+      [
+        "transform"
+      ]
+    ]
+  },
+  {
+    "id": "transform",
+    "type": "function",
+    "z": "edge-tab",
+    "name": "I2 → I3 (events, intervals, boards, snapshots)",
+    "func": "const v = msg.payload?.value?.value ?? msg.payload?.value ?? msg.payload;\nconst topic = String(msg.topic || msg.payload?.topic || '');\nconst m = topic.match(/;s=(.+)$/); if (!m) return null;\nconst path=m[1]; const out=[]; const queue=(topic,payload,qos=1,retain=false)=>out.push({topic,payload:JSON.stringify(payload),qos,retain});\nconst category={RUNNING:'productive',STARVED:'external',BLOCKED:'external',DOWN:'own_loss',STARVED_MATERIAL:'own_loss',SETUP:'own_loss',PM:'planned'};\nlet st=flow.get('edge','file')||{site:'lab',run:{},lines:{},lastSim:-1,gaps:0,connected:false,outbox:[]}; st.outbox ||= [];\nconst ensureLine=(name)=>st.lines[name]||(st.lines[name]={tags:{},buffers:{},open:{},eventSeq:0,boardSeq:0,lastCounts:-1,lastBuffers:-1});\nconst iso=(s)=>new Date(Date.parse(st.run.epoch)+s*1000).toISOString();\nconst envelope=(line,kind,sim)=>({v:1,msg_id:`${st.run.run_id}/${line}/${kind}`,run_id:st.run.run_id,ts:iso(sim),sim_time_s:sim});\nif(path.startsWith('Run.')) {\n  const key=path.slice(4); st.run[key]=v;\n  if(key==='RunId' && typeof v==='string' && v) st.run.run_id=v;\n  if(st.run.run_id && st.run.Epoch && Object.prototype.hasOwnProperty.call(st.run,'SpeedFactor') && Object.prototype.hasOwnProperty.call(st.run,'Scenario') && !st.run.published) {\n    st.run.epoch=new Date(st.run.Epoch).toISOString(); st.run.published=true;\n    const run={v:1,msg_id:`${st.run.run_id}/run`,run_id:st.run.run_id,ts:new Date(st.run.epoch).toISOString(),sim_time_s:0,epoch:new Date(st.run.epoch).toISOString(),speed_factor:Number(st.run.SpeedFactor||0),seed:null,scenario:st.run.Scenario||null,lines:flow.get('active_lines','file')||['line1','line2']}; queue('smt/v1/lab/run',run,1,true);\n  }\n}\nelse {\n  const lm=path.match(/^(line[0-9]+)\\.(.+)$/); if(!lm) return null; const line=lm[1], rest=lm[2], ls=ensureLine(line);\n  if(rest==='Stream.LastEvent' && st.run.run_id && st.run.epoch) {\n    let e; try { e=typeof v==='string'?JSON.parse(v):v; } catch(err) { node.error('Invalid LastEvent JSON',msg); return null; }\n    if(!Number.isInteger(e.seq) || !e.station || !e.new_state || !e.ts) return null; if(e.seq<=ls.eventSeq) return null; if(e.seq!==ls.eventSeq+1) st.gaps++; ls.eventSeq=e.seq;\n    const station=e.station, old=ls.open[station];\n    if(old) { const interval={...envelope(line,`interval/${old.seq}`,e.sim_time_s),line,station,state:old.new_state,reason_code:old.reason_code||null,category:category[old.new_state],start:old.ts,end:e.ts,duration_s:e.sim_time_s-old.sim_time_s,product:old.product??null}; queue(`smt/v1/lab/${line}/${station}/interval`,interval); }\n    const state={...envelope(line,`state/${e.seq}`,e.sim_time_s),line,station,state:e.new_state,reason_code:e.reason_code||null,category:category[e.new_state],product:e.product??null}; queue(`smt/v1/lab/${line}/${station}/state`,state,1,true); ls.open[station]=e;\n  } else if(rest==='Stream.LastBoard' && st.run.run_id && st.run.epoch) {\n    let b; try { b=typeof v==='string'?JSON.parse(v):v; } catch(err) { node.error('Invalid LastBoard JSON',msg); return null; }\n    if(!Number.isInteger(b.seq) || !b.serial || !b.ts) return null; if(b.seq<=ls.boardSeq) return null; if(b.seq!==ls.boardSeq+1) st.board_gaps=(st.board_gaps||0)+1; ls.boardSeq=b.seq;\n    const board={...envelope(line,`board/${b.serial}`,b.sim_time_s),line,serial:b.serial,product:b.product,disposition:b.disposition,rejected_at:b.rejected_at??null,detected_defects:b.detected_defects||[],false_calls:b.false_calls||[],order_id:b.order_id??null}; queue(`smt/v1/lab/${line}/board`,board);\n  } else {\n    const bm=rest.match(/^Buffers\\.(.+)\\.(Level|Capacity)$/);\n    const sm=rest.match(/^(printer|spi|pnp|reflow|aoi|ict)\\.(.+)$/);\n    if(bm) { ls.buffers[bm[1]][bm[2]]=Number(v); }\n    else if(sm) { ls.tags[sm[1]] ||= {}; ls.tags[sm[1]][sm[2]]=v; }\n  }\n}\n// Run.SimTime is an OPC UA DateTime. Use only simulation time for all payloads.\nif(path==='Run.SimTime' && st.run.epoch) {\n  const sim=Math.max(0,(new Date(v).getTime()-Date.parse(st.run.epoch))/1000);\n  if(Number.isFinite(sim) && sim!==st.lastSim) { st.lastSim=sim;\n    if(st.run.run_id && sim>0 && Math.abs(sim/60-Math.round(sim/60))<0.001) for(const [line,ls] of Object.entries(st.lines)) if(ls.lastCounts!==sim) {\n      for(const [station,t] of Object.entries(ls.tags)) { const by={}; for(const [k,val] of Object.entries(t)) if(k.startsWith('Extra.parts_') && Number.isFinite(Number(val))) by[k.slice(12)]=Number(val);\n        const p={...envelope(line,`counts/${station}/${Math.floor(sim)}`,sim),line,station,part_count:Number(t.PartCount||0),reject_count:Number(t.RejectCount||0),part_count_by_product:by,speed_pct:Number(t.SpeedPct||100),extra:Object.fromEntries(Object.entries(t).filter(([k])=>k.startsWith('Extra.')&&!k.startsWith('Extra.parts_')).map(([k,val])=>[k.slice(6),val]))}; queue(`smt/v1/lab/${line}/${station}/counts`,p); } ls.lastCounts=sim; }\n    if(st.run.run_id && sim>0 && Math.abs(sim/10-Math.round(sim/10))<0.001) for(const [line,ls] of Object.entries(st.lines)) if(ls.lastBuffers!==sim && Object.keys(ls.buffers).length) { const levels={}; let cap=5; for(const [name,t] of Object.entries(ls.buffers)){if(t.Level!==undefined)levels[name]=t.Level;if(t.Capacity!==undefined)cap=Math.max(cap,t.Capacity);} if(Object.keys(levels).length===5) {const p={...envelope(line,`buffers/${Math.floor(sim)}`,sim),line,levels,capacity:cap};queue(`smt/v1/lab/${line}/buffers`,p,0);} ls.lastBuffers=sim; }\n  }\n}\nfor(const item of out) st.outbox.push(item); flow.set('edge',st,'file'); return null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1270,
+    "y": 260,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "mqtt-out",
+    "type": "mqtt out",
+    "z": "edge-tab",
+    "name": "MQTT TLS v1 publisher",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "mqtt-broker",
+    "x": 1580,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "mqtt-broker",
+    "type": "mqtt-broker",
+    "name": "Mosquitto TLS (configure credentials)",
+    "broker": "host.docker.internal",
+    "port": "8883",
+    "tls": "mqtt-tls",
+    "clientid": "edge-lab",
+    "autoConnect": true,
+    "usetls": true,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": false,
+    "autoUnsubscribe": true,
+    "birthTopic": "smt/v1/lab/edge/status",
+    "birthQos": "1",
+    "birthPayload": "{\"v\":1,\"online\":true}",
+    "birthMsg": {
+      "v": 1,
+      "online": true
+    },
+    "closeTopic": "smt/v1/lab/edge/status",
+    "closeQos": "1",
+    "closePayload": "{\"v\":1,\"online\":false}",
+    "closeMsg": {
+      "v": 1,
+      "online": false
+    },
+    "willTopic": "smt/v1/lab/edge/status",
+    "willQos": "1",
+    "willPayload": "{\"v\":1,\"online\":false}",
+    "willMsg": {
+      "v": 1,
+      "online": false
+    },
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "mqtt-tls",
+    "type": "tls-config",
+    "name": "Mosquitto CA",
+    "cert": "",
+    "key": "",
+    "ca": "/data/certs/ca.crt",
+    "certname": "",
+    "keyname": "",
+    "caname": "",
+    "servername": "",
+    "verifyservercert": true,
+    "alpnprotocol": ""
+  },
+  {
+    "id": "health",
+    "type": "inject",
+    "z": "edge-tab",
+    "name": "Edge health heartbeat",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "30",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "5",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 500,
+    "wires": [
+      [
+        "health-function"
+      ]
+    ]
+  },
+  {
+    "id": "health-function",
+    "type": "function",
+    "z": "edge-tab",
+    "name": "Publish queued + sequence health",
+    "func": "const s=flow.get('edge','file')||{gaps:0}; const queued=Array.isArray(s.outbox)?s.outbox.length:0; msg.topic='smt/v1/lab/edge/status'; msg.qos=1; msg.retain=true; msg.payload=JSON.stringify({v:1,online:true,wall_ts:new Date().toISOString(),queued,event_seq_gaps:s.gaps||0,board_seq_gaps:s.board_gaps||0,opcua_connected:Boolean(s.opcua_connected)}); return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 520,
+    "y": 500,
+    "wires": [
+      [
+        "mqtt-out"
+      ]
+    ]
+  },
+  {
+    "id": "outbox-tick",
+    "type": "inject",
+    "z": "edge-tab",
+    "name": "Drain durable outbox",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "0.2",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 180,
+    "y": 340,
+    "wires": [
+      [
+        "outbox-pump"
+      ]
+    ]
+  },
+  {
+    "id": "outbox-pump",
+    "type": "function",
+    "z": "edge-tab",
+    "name": "Send FIFO; retry until broker echo",
+    "func": "const s=flow.get('edge','file'); if(!s || !s.connected || !s.outbox?.length) return null; const item=s.outbox[0]; const now=Date.now(); if(item.sent && now-item.sentAt<5000) return null; item.sent=true; item.sentAt=now; flow.set('edge',s,'file'); msg.topic=item.topic; msg.payload=item.payload; msg.qos=item.qos; msg.retain=item.retain; return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 500,
+    "y": 340,
+    "wires": [
+      [
+        "mqtt-out"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt-echo",
+    "type": "mqtt in",
+    "z": "edge-tab",
+    "name": "Broker QoS 1 confirmation",
+    "topic": "smt/v1/lab/#",
+    "qos": "1",
+    "datatype": "auto-detect",
+    "broker": "mqtt-broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 190,
+    "y": 420,
+    "wires": [
+      [
+        "outbox-ack"
+      ]
+    ]
+  },
+  {
+    "id": "outbox-ack",
+    "type": "function",
+    "z": "edge-tab",
+    "name": "Remove only broker-confirmed head",
+    "func": "let s=flow.get('edge','file'); if(!s?.outbox?.length) return null; let payload=msg.payload; if(typeof payload==='string'){try{payload=JSON.parse(payload)}catch(e){return null}} const head=s.outbox[0]; if(head.sent && payload?.msg_id){let sent;try{sent=JSON.parse(head.payload)}catch(e){return null} if(sent.msg_id===payload.msg_id){s.outbox.shift();flow.set('edge',s,'file');}} return null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 520,
+    "y": 420,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "mqtt-state",
+    "type": "status",
+    "z": "edge-tab",
+    "name": "MQTT connection state",
+    "scope": [
+      "mqtt-broker"
+    ],
+    "x": 180,
+    "y": 580,
+    "wires": [
+      [
+        "mqtt-state-function"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt-state-function",
+    "type": "function",
+    "z": "edge-tab",
+    "name": "Hold disk queue while broker is offline",
+    "func": "let s=flow.get('edge','file')||{outbox:[]}; const t=String(msg.status?.text||'').toLowerCase(); s.connected=t.includes('connected')&&!t.includes('disconnected'); flow.set('edge',s,'file'); return null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 520,
+    "y": 580,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "opc-state",
+    "type": "status",
+    "z": "edge-tab",
+    "name": "OPC UA connection state",
+    "scope": [
+      "opc-subscribe"
+    ],
+    "x": 180,
+    "y": 660,
+    "wires": [
+      [
+        "opc-state-function"
+      ]
+    ]
+  },
+  {
+    "id": "opc-state-function",
+    "type": "function",
+    "z": "edge-tab",
+    "name": "Track OPC UA link",
+    "func": "let s=flow.get('edge','file')||{outbox:[]}; const t=String(msg.status?.text||'').toLowerCase(); if(t.includes('active subscribed')||t.includes('connected'))s.opcua_connected=true; if(t.includes('disconnected')||t.includes('reconnect')||t.includes('error'))s.opcua_connected=false; flow.set('edge',s,'file'); return null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 520,
+    "y": 660,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "info",
+    "type": "comment",
+    "z": "edge-tab",
+    "name": "Contract notes",
+    "info": "I2 subscriptions resolve urn:smt-line:sim from Server_NamespaceArray (ns=0;i=2255). LastEvent/LastBoard use queueSize 1000 and sampling interval 0. Event messages produce retained state plus closed intervals; LastBoard excludes ground truth. See edge/README.md for runtime settings, TLS CA and persistence.",
+    "x": 500,
+    "y": 40,
+    "wires": []
+  }
+]
