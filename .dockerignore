@@ -1,0 +1,9 @@
+.git
+.venv
+venv
+out
+**/__pycache__
+cloud/.env
+cloud/certs/*.key
+cloud/certs/*.srl
+*.pptx
