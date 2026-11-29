@@ -54,6 +54,12 @@ MAX_LAG_WALL_S = 5.0         # paced mode: further behind than this, re-anchor i
 
 VT = ua.VariantType
 
+# Extra tags a station only reports once something is loaded (the printer's stencil
+# counters appear with the first stencil). INTERFACES §3 lists them, so they exist from
+# the start: a client that subscribes before they appear would otherwise get
+# BadNodeIdUnknown and never see them.
+LATE_EXTRA_TAGS: dict[str, dict[str, Any]] = {"printer": {"prints_since_wipe": 0, "stencil_cycles": 0}}
+
 
 @dataclass(frozen=True)
 class RunInfo:
@@ -149,7 +155,8 @@ class SmtOpcUaServer:
                                  ("RejectCount", VT.UInt32), ("SpeedPct", VT.Double)]:
                     initial = epoch if vt == VT.DateTime else "" if vt == VT.String else 0
                     await self._variable(f"{p}.{name}", initial, vt)
-                for key, value in self._extra_tags(sim, st, tags[st.name]).items():
+                extras = {**LATE_EXTRA_TAGS.get(st.name, {}), **self._extra_tags(sim, st, tags[st.name])}
+                for key, value in extras.items():
                     vt = VT.UInt32 if key.startswith("parts_") else _variant_type(value)
                     await self._variable(f"{p}.Extra.{key}", value, vt)
             for buf in sim.buffers:
@@ -286,13 +293,18 @@ class SmtOpcUaServer:
             await asyncio.sleep(0.005)
         return time.perf_counter() - start
 
-    async def wait_for_subscriber(self, poll_s: float = 0.2) -> None:
-        """Block until some client monitors a `Stream.LastEvent` node."""
+    async def wait_for_subscriber(self, poll_s: float = 0.2, settle_s: float = 1.0) -> None:
+        """Block until some client monitors a `Stream.LastEvent` node, then `settle_s` more.
+
+        A client creates its monitored items one at a time; the extra second lets it
+        finish (the other lines' streams, typed tags) before the line starts moving.
+        """
         wanted = {self._nodes[f"{line}.Stream.LastEvent"][0] for line in self.factory.lines}
         while True:
             for sub in self.server.iserver.subscription_service.subscriptions.values():
                 for item in sub.monitored_item_srv._monitored_items.values():
                     if item.read_value_id.NodeId in wanted:
+                        await asyncio.sleep(settle_s)
                         return
             await asyncio.sleep(poll_s)
 

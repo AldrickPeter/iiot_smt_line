@@ -37,16 +37,25 @@ Mosquitto's ACL should remain scoped to `smt/v1/#`.
 The outbox and sequence cursors use Node-RED's `localfilesystem` context store
 under `/data/context`; persist `/data` as a Docker volume. When MQTT reports a
 disconnect, the flow holds the FIFO on disk. When the broker is reachable it
-sends one item at a time and removes the head only after the same `msg_id` comes
-back from the broker subscription. Messages are retried after five seconds, so
-duplicates are possible by design; L4's unique `msg_id` makes them idempotent.
+sends from a window over the head of the FIFO (up to 100 messages every 0.1 s,
+in order) and removes each message only after the same `msg_id` comes back from
+the broker subscription. A message not echoed within five seconds is sent again,
+so duplicates are possible by design; L4's unique `msg_id` makes them idempotent.
 The broker echo subscription also lets the flow show the actual queued count.
 
-The LastEvent / LastBoard monitors request queue size 1000 and sampling interval
-0. The flow tracks sequence gaps, closes state intervals on the next event for
-that station, publishes current state retained, and keeps board observations
-free of simulator ground truth. Counts are emitted at each 60 simulated seconds;
-buffer levels at each 10 simulated seconds. Data timestamps use the I2 run epoch
+Every monitored item requests queue size 1000 and sampling interval 0, and the
+LastEvent / LastBoard streams are subscribed last, because the server starts the
+line as soon as a LastEvent is monitored. The flow tracks sequence gaps, closes
+state intervals on the next event for that station, publishes current state
+retained, and keeps board observations free of simulator ground truth.
+
+Counts are emitted for each 60 simulated seconds and buffer levels for each 10.
+The server groups notifications by node rather than by time, so the flow keeps
+each typed tag's recent values keyed by their SourceTimestamp (epoch + sim time)
+and builds every snapshot from the values in force at exactly that sim time. It
+does this 3 wall-seconds after `Run.SimTime` passes the mark, once every
+notification up to that time has arrived. The snapshots therefore equal the
+oracle's at any server speed. Data timestamps use the I2 run epoch
 and simulation time, never the wall clock. The `edge/status.wall_ts` heartbeat
 is the sole wall-clock timestamp.
 
@@ -57,6 +66,12 @@ and set the OPC UA endpoint and MQTT broker fields in the editor. Add the local
 filesystem context store from `settings.js` to your Node-RED settings and set
 its context directory to a persistent writable path. Without persistent context,
 the outbox will not survive a Node-RED restart.
+
+`python main.py up` / `python main.py e2e` at the repository root does all of
+this automatically: it installs Node-RED into `.runtime/edge-npm`, writes a
+user dir with this flow pointed at `127.0.0.1` (Node.js resolves `localhost` to
+`::1`, which the local servers do not listen on), and fills in the broker
+credentials.
 
 ## Contract limits
 

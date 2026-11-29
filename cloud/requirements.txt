@@ -6,3 +6,5 @@ paho-mqtt>=2.0
 # tests only: a private PostgreSQL when L4_TEST_DSN is not set
 pgserver>=0.1; platform_machine != "aarch64"
 pytest>=8.0
+# main.py up / e2e: MQTT broker used when Mosquitto is not installed
+amqtt>=0.12

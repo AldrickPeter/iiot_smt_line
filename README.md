@@ -108,6 +108,22 @@ python -m opcua_server --factory                                 # L2: OPC UA se
 
 In the viewer, Up/Down changes the simulation speed from 1x to 3600x, Space pauses, Tab selects a station, and Left/Right changes that station's speed. The last command writes the expected output of every interface for that run to `out/oracle/` (Section 7).
 
+### Running the whole stack on one machine (`main.py`)
+
+`main.py` starts L1 to L4 together without Docker, which is the quickest way to see data flow from the simulator into the database views:
+
+```bash
+python main.py test                                  # every test suite
+python main.py e2e                                   # one nozzle_fault run through L1..L4, then compare_to_truth
+python main.py e2e --scenario stencil_wear --hours 2 # any scenario, seed, length or --speed
+python main.py up --factory                          # live stack until Ctrl+C; prints the database URL for Ignition
+python main.py status                                # runs stored in the database
+```
+
+It runs each layer as its own process, with logs in `.runtime/logs/`. The database is `DATABASE_URL` from `cloud/.env` if that is set, otherwise a private local PostgreSQL (`pgserver`); `e2e` always uses a throwaway one unless `--keep-db` is given. The broker is MQTT over TLS on 8883 with the passwords and ACLs from `cloud/mosquitto/`: Mosquitto if it is on `PATH`, otherwise the pure-Python `amqtt` broker. The edge is Node-RED running `edge/flows.json`, installed once with npm into `.runtime/edge-npm` (Node.js is required). Certificates and MQTT passwords are generated once into `.runtime/` (git-ignored). Ignition is not started. The Docker files remain the way to deploy.
+
+`e2e` checks three things: every message the oracle predicts arrived, every counts and buffers snapshot holds exactly the oracle's values, and `tools/compare_to_truth.py` passes. A one-hour run at the default 60x takes about a minute (both lines: about 4,000 messages), and the same check passes at 300x.
+
 ## 6. Simulator results
 
 Over 24 simulated hours with the default three-product plan, line 1 delivers 1,445 good boards at a line OEE of 59 %. Although that figure looks low, most of the loss is planned changeover time rather than breakdowns. With a product change every 100-150 boards, the stencil, feeder, oven profile and ICT fixture changes add up to roughly 35 minutes of lost line time per switch. The active-period method identifies the pick-and-place as the bottleneck, and this is confirmed by blocked time building up upstream of it and starved time downstream.
