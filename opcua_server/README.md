@@ -21,7 +21,7 @@ python -m opcua_server --factory --speed 0 --hours 1 --wait-for-subscriber --exi
 | `--seed`, `--epoch` | Seed and sim t=0. Pass a fixed epoch whenever you compare with the oracle |
 | `--speed` | Sim-seconds per wall-second, default 60. `0` runs as fast as the subscribers can take it |
 | `--hours` | Stop the line after this much sim time. The server keeps serving the final values unless `--exit-when-done` |
-| `--wait-for-subscriber` | Hold at t=0 until a client monitors a `Stream.LastEvent` node, so the client gets the stream from `seq` 1 |
+| `--wait-for-subscriber` | Hold at t=0 until a client monitors a `Stream.LastEvent` node, plus 1 s for it to finish subscribing, so the client gets the stream from `seq` 1 |
 | `--host`, `--port` | Default `0.0.0.0:4840`. The endpoint path is always `/smt/` |
 
 Browse it with UaExpert at `opc.tcp://localhost:4840/smt/`, security `None`.
@@ -55,6 +55,11 @@ near that limit; in unpaced mode this is what keeps the speed-0 tests lossless.
 A client that subscribes after the run has started gets only what happens
 from then on. Start the server with `--wait-for-subscriber` when the full
 stream matters.
+
+Extra tags that a station only reports once something is loaded (the printer's
+`prints_since_wipe` and `stencil_cycles` arrive with the first stencil) are
+created at start with value 0. A client can therefore subscribe to every
+`Extra/` tag in INTERFACES §3 before the line runs.
 
 ## L1 additions
 
