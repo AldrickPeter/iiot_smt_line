@@ -8,6 +8,10 @@ Surface-mount technology (SMT) assembly is the process used to build most modern
 
 *The pygame view of the two-line factory at 3 h of simulated time. Each station is coloured by its state, the stacks between stations are the buffers, and line 1's pick-and-place has been slowed to 85 % from the keyboard.*
 
+![The Ignition dashboard on a live run](docs/figures/ignition_overview.png)
+
+*The Ignition Perspective dashboard (L5) on a live two-line run fed through every layer. The tiles summarise the latest shift; below them, SPI is blocked between two full buffers while the rest of the line runs. [Full page](docs/figures/ignition_full.png).*
+
 ---
 
 ## 1. The problem and our objectives
@@ -26,17 +30,15 @@ The project has five objectives:
 
 The system follows the five-layer IIoT stack, with data flowing from the simulator at the bottom to the dashboard at the top. Each pair of neighbouring layers is joined by a written contract (I1 to I4), which is described in Section 3.
 
-```
- L5  Application   Ignition Perspective (HMI)                   ignition/
-        ▲  SQL views only, through Ignition Named Queries        ── I4
- L4  Cloud         MQTT ingest → TimescaleDB, OEE / FPY / Pareto  cloud/
-        ▲  MQTT over TLS (port 8883), JSON v1                    ── I3
- L3  Edge          Node-RED: intervals, counts, boards, buffering edge/
-        ▲  OPC UA subscription (port 4840)                       ── I2
- L2  Network       OPC UA server wrapping the simulator          opcua_server/
-        ▲  in-process Python API                                 ── I1
- L1  Device        smt_sim, the line simulator                   smt_sim/
-```
+![Architecture: five layers joined by four contracts](docs/figures/architecture.svg)
+
+| Layer | What it is | Folder | Interface to the layer above |
+|---|---|---|---|
+| L5 Application | Ignition Perspective HMI | `ignition/` | — |
+| L4 Cloud | MQTT ingest into PostgreSQL / TimescaleDB; OEE, FPY and Pareto as SQL views | `cloud/` | I4: SQL views only, through Ignition Named Queries |
+| L3 Edge | Node-RED gateway: intervals, counts, boards, durable buffering | `edge/` | I3: MQTT over TLS (port 8883), JSON v1 |
+| L2 Network | OPC UA server wrapping the simulator | `opcua_server/` | I2: OPC UA subscription (port 4840) |
+| L1 Device | `smt_sim`, the line simulator | `smt_sim/` | I1: in-process Python API |
 
 | Step | Layer | Status |
 |---|---|---|

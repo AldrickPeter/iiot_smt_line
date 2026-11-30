@@ -4,6 +4,10 @@ A single read-only Ignition Perspective page for the two simulated SMT lines.
 It shows station status, buffers, OEE by shift, downtime, recent state changes,
 first-pass yield, reject attribution, and output against target.
 
+![SMT Line Monitor: KPI row and line diagram](../docs/figures/ignition_overview.png)
+
+[Full page screenshot](../docs/figures/ignition_full.png)
+
 ## Import and open
 
 1. In an Ignition 8.1 Gateway with Perspective enabled, add a PostgreSQL
