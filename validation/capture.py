@@ -53,15 +53,19 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-SELECT_RUN_JS = """((prefix) => {
-  const leaf = (pred) => [...document.querySelectorAll('div,span,a,li')]
-      .filter(e => e.childElementCount === 0 && pred(e.textContent.trim()));
-  const opt = leaf(t => t.startsWith(prefix))[0];
-  if (opt) { opt.click(); return 'picked'; }
-  const box = leaf(t => t === 'Latest run' || t.includes(' / Run '))[0];
-  if (!box) return 'no dropdown';
-  (box.closest('[data-component]') || box.parentElement).click();
-  return 'opened';
+# Centre of the Simulation run dropdown, or of the option whose label starts with a prefix.
+# Perspective's dropdown reacts only to real mouse input, so these points are clicked with CDP.
+RUN_BOX_JS = """(() => {
+  const v = [...document.querySelectorAll('div')].find(e => e.childElementCount === 0
+      && (e.textContent.trim() === 'Latest run' || e.textContent.includes(' / Run ')));
+  if (!v) return null; const r = v.getBoundingClientRect();
+  return JSON.stringify({x: r.x + r.width / 2, y: r.y + r.height / 2});
+})()"""
+OPTION_JS = """((prefix) => {
+  const o = [...document.querySelectorAll('a.iaDropdownCommon_option')]
+      .find(e => e.textContent.trim().startsWith(prefix));
+  if (!o) return null; o.scrollIntoView({block: 'nearest'}); const r = o.getBoundingClientRect();
+  return JSON.stringify({x: r.x + r.width / 2, y: r.y + r.height / 2});
 })"""
 
 
@@ -101,16 +105,51 @@ async def capture(url: str, prefix: Path, wait_s: float = 15, run_label: str | N
             await call("Page.navigate", url=url)
             await asyncio.sleep(wait_s)
             if run_label:
-                for _ in range(4):   # open the Simulation run dropdown, then click the option
-                    res = await call("Runtime.evaluate", expression=f"{SELECT_RUN_JS}({json.dumps(run_label)})",
-                                     returnByValue=True)
-                    state = res["result"].get("value")
-                    await asyncio.sleep(1.5)
-                    if state == "picked":
-                        break
-                else:
-                    raise SystemExit(f"could not select run {run_label} ({state})")
+                async def point(expr):
+                    res = await call("Runtime.evaluate", expression=expr, returnByValue=True)
+                    value = res["result"].get("value")
+                    return json.loads(value) if value else None
+
+                async def click(xy):
+                    await call("Input.dispatchMouseEvent", type="mouseMoved", x=xy["x"], y=xy["y"])
+                    await asyncio.sleep(0.2)
+                    for kind, buttons in (("mousePressed", 1), ("mouseReleased", 0)):
+                        await call("Input.dispatchMouseEvent", type=kind, x=xy["x"], y=xy["y"],
+                                   button="left", buttons=buttons, clickCount=1)
+                        await asyncio.sleep(0.1)
+
+                box = await point(RUN_BOX_JS)
+                if not box:
+                    raise SystemExit("run dropdown not found")
+                await click(box)
+                await asyncio.sleep(1.5)
+                opt = await point(f"{OPTION_JS}({json.dumps(run_label)})")
+                if not opt:
+                    raise SystemExit(f"run {run_label} is not in the dropdown (menu not open?)")
+                # Walk down the open menu with the keyboard to the option, then Enter.
+                idx = await call("Runtime.evaluate", returnByValue=True, expression=(
+                    "[...document.querySelectorAll('a.iaDropdownCommon_option')]"
+                    f".findIndex(e => e.textContent.trim().startsWith({json.dumps(run_label)}))"))
+                steps = idx["result"]["value"]
+
+                async def key(name, code):
+                    for kind in ("rawKeyDown", "keyUp"):
+                        await call("Input.dispatchKeyEvent", type=kind, key=name, code=name,
+                                   windowsVirtualKeyCode=code, nativeVirtualKeyCode=code)
+                    await asyncio.sleep(0.15)
+
+                for _ in range(steps):
+                    await key("ArrowDown", 40)
+                await key("Enter", 13)
                 await asyncio.sleep(wait_s / 2)   # the tables re-query for the selected run
+                shown = await call("Runtime.evaluate", returnByValue=True, expression=(
+                    "[...document.querySelectorAll('div,span')].find(e => e.childElementCount === 0"
+                    " && e.textContent.startsWith('Run start'))?.textContent || ''"))
+                if run_label not in shown["result"].get("value", ""):
+                    dbg = await call("Page.captureScreenshot", format="png",
+                                     clip={"x": 0, "y": 0, "width": WIDTH, "height": 400, "scale": 1})
+                    prefix.with_name(f"{prefix.name}_debug.png").write_bytes(base64.b64decode(dbg["data"]))
+                    raise SystemExit(f"dropdown did not switch to {run_label}: {shown['result'].get('value')!r}")
             res = await call("Runtime.evaluate", expression=LAYOUT_JS, returnByValue=True)
             layout = json.loads(res["result"]["value"])
             if not layout.get("stations") or not layout.get("output"):

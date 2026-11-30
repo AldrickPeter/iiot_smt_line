@@ -321,6 +321,9 @@
       }
     }
   },
-  "screenshots": [],
+  "screenshots": [
+    "figures/feeder_depletion_overview.png",
+    "figures/feeder_depletion_full.png"
+  ],
   "pass": true
 }

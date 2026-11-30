@@ -22,6 +22,10 @@ The CTRL-BOARD-A stencil is damaged at t = 2 h and from then on wears 12x faster
 
 Run `20261101T0600Z-s1-stencil_wear`, 12 simulated hours at 300x (197 s wall time). Full log: [results/stencil_wear_e2e.log](results/stencil_wear_e2e.log).
 
+![Dashboard for stencil_wear](figures/stencil_wear_overview.png)
+
+*The dashboard with this run selected, at the end of the run. The KPI row shows the first-pass yield drop; the cause itself is in the **Rejects ranked by attributed cause** table near the bottom of the full page.* [Full page](figures/stencil_wear_full.png).
+
 **What the operator sees first**
 
 | Check | Shown on the dashboard | Result |
@@ -55,6 +59,10 @@ The material handler is overloaded from the start: every low-reel call is missed
 
 Run `20261102T0600Z-s1-feeder_depletion`, 8 simulated hours at 300x (136 s wall time). Full log: [results/feeder_depletion_e2e.log](results/feeder_depletion_e2e.log).
 
+![Dashboard for feeder_depletion](figures/feeder_depletion_overview.png)
+
+*The dashboard with this run selected, at the end of the run. The cause is in the **Biggest stop** tile and at the top of the Downtime table.* [Full page](figures/feeder_depletion_full.png).
+
 **What the operator sees first**
 
 | Check | Shown on the dashboard | Result |
@@ -87,6 +95,10 @@ The pick-and-place vision check has been set too lenient (it only stops after 6 
 
 Run `20261103T0600Z-s1-nozzle_fault`, 4 simulated hours at 300x (83 s wall time). Full log: [results/nozzle_fault_e2e.log](results/nozzle_fault_e2e.log).
 
+![Dashboard for nozzle_fault](figures/nozzle_fault_overview.png)
+
+*The dashboard with this run selected, at the end of the run. The KPI row shows the first-pass yield drop; the cause itself is in the **Rejects ranked by attributed cause** table near the bottom of the full page.* [Full page](figures/nozzle_fault_full.png).
+
 **What the operator sees first**
 
 | Check | Shown on the dashboard | Result |
@@ -112,6 +124,13 @@ Run `20261103T0600Z-s1-nozzle_fault`, 4 simulated hours at 300x (83 s wall time)
 | True defect origins | reflow 2, pnp 130, printer 19 | reflow 3, printer 21 |
 | Blame matches true origin | 100.0 % | 100.0 % |
 | Top stops (station, reason, s, stops) | reflow HEATER_FAULT 1,205 s (1); printer STENCIL_WIPE 900 s (36); pnp NOZZLE_CLOG 180 s (2) | printer STENCIL_WIPE 950 s (38); reflow HEATER_FAULT 602 s (1); pnp FEEDER_EMPTY 424 s (1) |
+
+## Observations
+
+- **Every check passes for all three faults**, and the simulator's ground truth agrees: every detected defect is blamed on the station where it really came from.
+- **Where the evidence sits on the page differs by fault type.** A stop-type fault (`feeder_depletion`) shows up in the KPI row's *Biggest stop* tile, so it is visible without scrolling. The two defect-type faults (`stencil_wear`, `nozzle_fault`) show as a first-pass yield drop in the KPI row, but the station and defect only appear in the Rejects table further down, while *Biggest stop* names an unrelated stop (a reflow heater fault). A *Top reject cause* tile next to first-pass yield would put both kinds of cause on the first screen.
+- `feeder_depletion` has a *higher* first-pass yield than its baseline (91.8 % against 89.4 %): starving the line produces fewer boards, not worse ones. The fault shows in OEE (66.8 % against 77.6 %) and downtime, which is what the scenario expects.
+- `stencil_wear` lowers first-pass yield from shift A (84.2 %) to shift B (79.8 %) as the stencil keeps wearing, the *rising* trend INTERFACES §6 asks for.
 
 ## How to reproduce
 

@@ -313,6 +313,9 @@
       }
     }
   },
-  "screenshots": [],
+  "screenshots": [
+    "figures/nozzle_fault_overview.png",
+    "figures/nozzle_fault_full.png"
+  ],
   "pass": true
 }

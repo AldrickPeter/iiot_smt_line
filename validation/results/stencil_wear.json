@@ -358,6 +358,9 @@
       }
     }
   },
-  "screenshots": [],
+  "screenshots": [
+    "figures/stencil_wear_overview.png",
+    "figures/stencil_wear_full.png"
+  ],
   "pass": true
 }

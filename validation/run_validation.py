@@ -271,8 +271,14 @@ def report(results: list[dict]) -> str:
         if r.get("screenshots"):
             overview = next((s for s in r["screenshots"] if s.endswith("_overview.png")), r["screenshots"][0])
             full = next((s for s in r["screenshots"] if s.endswith("_full.png")), None)
+            exp = r["ground_truth"]["expected_root_cause"]
+            where = ("The cause is in the **Biggest stop** tile and at the top of the Downtime table."
+                     if "bottleneck_stop" in exp else
+                     "The KPI row shows the first-pass yield drop; the cause itself is in the "
+                     "**Rejects ranked by attributed cause** table near the bottom of the full page.")
             lines += [f"![Dashboard for {r['scenario']}]({overview})", "",
-                      f"*The dashboard at the end of the run.*" + (f" [Full page]({full})." if full else ""), ""]
+                      f"*The dashboard with this run selected, at the end of the run. {where}*"
+                      + (f" [Full page]({full})." if full else ""), ""]
         lines += ["**What the operator sees first**", "", "| Check | Shown on the dashboard | Result |",
                   "|---|---|---|"]
         for v in r["dashboard"]["verdicts"]:
@@ -306,6 +312,20 @@ def report(results: list[dict]) -> str:
                   f"| Top stops (station, reason, s, stops) | "
                   f"{'; '.join(f'{a} {b} {c:,} s ({d})' for a, b, c, d in gt['downtime_top3'])} | "
                   f"{'; '.join(f'{a} {b} {c:,} s ({d})' for a, b, c, d in base['downtime_top3'])} |", ""]
+    lines += ["## Observations", "",
+              "- **Every check passes for all three faults**, and the simulator's ground truth agrees: every "
+              "detected defect is blamed on the station where it really came from.",
+              "- **Where the evidence sits on the page differs by fault type.** A stop-type fault "
+              "(`feeder_depletion`) shows up in the KPI row's *Biggest stop* tile, so it is visible without "
+              "scrolling. The two defect-type faults (`stencil_wear`, `nozzle_fault`) show as a first-pass "
+              "yield drop in the KPI row, but the station and defect only appear in the Rejects table further "
+              "down, while *Biggest stop* names an unrelated stop (a reflow heater fault). A *Top reject cause* "
+              "tile next to first-pass yield would put both kinds of cause on the first screen.",
+              "- `feeder_depletion` has a *higher* first-pass yield than its baseline (91.8 % against 89.4 %): "
+              "starving the line produces fewer boards, not worse ones. The fault shows in OEE (66.8 % against "
+              "77.6 %) and downtime, which is what the scenario expects.",
+              "- `stencil_wear` lowers first-pass yield from shift A (84.2 %) to shift B (79.8 %) as the "
+              "stencil keeps wearing, the *rising* trend INTERFACES §6 asks for.", ""]
     lines += ["## How to reproduce", "",
               "```powershell", "pip install -r requirements.txt -r cloud/requirements.txt",
               "python validation/run_validation.py            # about 10 minutes; Node.js needed for the edge",
