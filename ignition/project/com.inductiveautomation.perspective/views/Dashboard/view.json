@@ -2,7 +2,14 @@
   "custom": {
     "line": "line1",
     "runId": null,
-    "shift": "*"
+    "shift": "*",
+    "stationsData": [],
+    "buffersData": [],
+    "lineOeeData": [],
+    "qualityData": [],
+    "downtimeData": [],
+    "diagram": {},
+    "kpi": {}
   },
   "params": {},
   "props": {
@@ -44,6 +51,134 @@
           },
           "cacheAndShare": true
         }
+      }
+    },
+    "custom.stationsData": {
+      "binding": {
+        "type": "query",
+        "config": {
+          "queryPath": "Stations",
+          "returnFormat": "json",
+          "parameters": {
+            "run_id": "{view.custom.runId}",
+            "line": "{view.custom.line}"
+          },
+          "polling": {
+            "enabled": true,
+            "rate": "5"
+          },
+          "cacheAndShare": true
+        }
+      }
+    },
+    "custom.buffersData": {
+      "binding": {
+        "type": "query",
+        "config": {
+          "queryPath": "Buffers",
+          "returnFormat": "json",
+          "parameters": {
+            "run_id": "{view.custom.runId}",
+            "line": "{view.custom.line}"
+          },
+          "polling": {
+            "enabled": true,
+            "rate": "5"
+          },
+          "cacheAndShare": true
+        }
+      }
+    },
+    "custom.lineOeeData": {
+      "binding": {
+        "type": "query",
+        "config": {
+          "queryPath": "LineOEE",
+          "returnFormat": "json",
+          "parameters": {
+            "run_id": "{view.custom.runId}",
+            "line": "{view.custom.line}",
+            "shift": "{view.custom.shift}"
+          },
+          "polling": {
+            "enabled": true,
+            "rate": "5"
+          },
+          "cacheAndShare": true
+        }
+      }
+    },
+    "custom.qualityData": {
+      "binding": {
+        "type": "query",
+        "config": {
+          "queryPath": "Quality",
+          "returnFormat": "json",
+          "parameters": {
+            "run_id": "{view.custom.runId}",
+            "line": "{view.custom.line}",
+            "shift": "{view.custom.shift}"
+          },
+          "polling": {
+            "enabled": true,
+            "rate": "5"
+          },
+          "cacheAndShare": true
+        }
+      }
+    },
+    "custom.downtimeData": {
+      "binding": {
+        "type": "query",
+        "config": {
+          "queryPath": "Downtime",
+          "returnFormat": "json",
+          "parameters": {
+            "run_id": "{view.custom.runId}",
+            "line": "{view.custom.line}",
+            "shift": "{view.custom.shift}"
+          },
+          "polling": {
+            "enabled": true,
+            "rate": "5"
+          },
+          "cacheAndShare": true
+        }
+      }
+    },
+    "custom.diagram": {
+      "binding": {
+        "type": "expr-struct",
+        "config": {
+          "struct": {
+            "stations": "{view.custom.stationsData}",
+            "buffers": "{view.custom.buffersData}"
+          }
+        },
+        "transforms": [
+          {
+            "type": "script",
+            "code": "\tcolors = {\"RUNNING\": [\"#2e8b57\", \"#ffffff\"], \"STARVED\": [\"#f6e7a8\", \"#18222e\"], \"BLOCKED\": [\"#f7c59f\", \"#18222e\"], \"DOWN\": [\"#d64545\", \"#ffffff\"], \"STARVED_MATERIAL\": [\"#a23b72\", \"#ffffff\"], \"SETUP\": [\"#3b78c4\", \"#ffffff\"], \"PM\": [\"#7b8798\", \"#ffffff\"]}\n\tout = {}\n\tfor r in (value['stations'] or []):\n\t\tbg, fg = colors.get(r['state'], ('#c7cdd6', '#18222e'))\n\t\tout[r['station']] = {'state': (r['state'] or '-').replace('_', ' '),\n\t\t\t\t\t\t\t 'reason': (r['reason_code'] or ' ').replace('_', ' '),\n\t\t\t\t\t\t\t 'product': r['product'] or ' ', 'bg': bg, 'fg': fg}\n\tfor s in [\"printer\", \"spi\", \"pnp\", \"reflow\", \"aoi\", \"ict\"]:\n\t\tif s not in out:\n\t\t\tout[s] = {'state': 'no data', 'reason': ' ', 'product': ' ', 'bg': '#c7cdd6', 'fg': '#18222e'}\n\tfor b in (value['buffers'] or []):\n\t\tcap = b['capacity'] or 0\n\t\tlvl = b['level'] or 0\n\t\tpct = int(round(100.0 * lvl / cap)) if cap else 0\n\t\tout[b['buffer']] = {'text': '%d / %d' % (lvl, cap), 'pct': '%d%%' % pct,\n\t\t\t\t\t\t\t'fill': '#d64545' if cap and lvl >= cap else '#485869'}\n\tfor b in [\"buf_printer_spi\", \"buf_spi_pnp\", \"buf_pnp_reflow\", \"buf_reflow_aoi\", \"buf_aoi_ict\"]:\n\t\tif b not in out:\n\t\t\tout[b] = {'text': '-', 'pct': '0%', 'fill': '#485869'}\n\treturn out"
+          }
+        ]
+      }
+    },
+    "custom.kpi": {
+      "binding": {
+        "type": "expr-struct",
+        "config": {
+          "struct": {
+            "line": "{view.custom.lineOeeData}",
+            "quality": "{view.custom.qualityData}",
+            "downtime": "{view.custom.downtimeData}"
+          }
+        },
+        "transforms": [
+          {
+            "type": "script",
+            "code": "\tdef pct(x):\n\t\treturn '-' if x is None else '%.1f%%' % (x * 100.0)\n\trows = value['line'] or []\n\tif not rows:\n\t\treturn {'shift': '', 'oee': '-', 'oeeColor': '#18222e', 'good': '-', 'fpy': '-',\n\t\t\t\t'fpySub': ' ', 'stop': '-', 'stopSub': ' '}\n\tcur = rows[0]\n\tshift = cur['shift']\n\toee = cur['oee']\n\tcolor = '#18222e' if oee is None else ('#2e8b57' if oee >= 0.85 else ('#b7791f' if oee >= 0.60 else '#d64545'))\n\tq = [r for r in (value['quality'] or []) if r['shift'] == shift]\n\td = [r for r in (value['downtime'] or []) if r['shift'] == shift]\n\tout = {'shift': shift, 'oee': pct(oee), 'oeeColor': color, 'good': str(cur['good_out']),\n\t\t   'fpy': pct(q[0]['fpy']) if q else '-',\n\t\t   'fpySub': ('Rework %s, scrap %s' % (q[0]['rework'], q[0]['scrap'])) if q else ' ',\n\t\t   'stop': ('%s: %s' % (d[0]['station'], (d[0]['reason_code'] or d[0]['state']).replace('_', ' '))) if d else 'none',\n\t\t   'stopSub': ('%.0f min, %s stop(s)' % (d[0]['total_s'] / 60.0, d[0]['occurrences'])) if d else ' '}\n\treturn out"
+          }
+        ]
       }
     }
   },
@@ -352,6 +487,2733 @@
             }
           }
         }
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "meta": {
+          "name": "KpiSection"
+        },
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "meta": {
+              "name": "KpiHeading"
+            },
+            "props": {
+              "text": "Latest shift",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "position": {
+              "basis": "auto",
+              "shrink": 0
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.container.flex",
+            "version": 0,
+            "meta": {
+              "name": "KpiRow"
+            },
+            "props": {
+              "direction": "row",
+              "style": {
+                "gap": "12px"
+              },
+              "wrap": "wrap"
+            },
+            "position": {
+              "basis": "auto",
+              "shrink": 0
+            },
+            "custom": {},
+            "children": [
+              {
+                "type": "ia.container.flex",
+                "version": 0,
+                "meta": {
+                  "name": "KpiOee"
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "backgroundColor": "#ffffff",
+                    "border": "1px solid #d6dce3",
+                    "borderRadius": "6px",
+                    "padding": "10px 14px",
+                    "gap": "2px",
+                    "overflow": "hidden"
+                  }
+                },
+                "position": {
+                  "basis": "180px",
+                  "grow": 1,
+                  "shrink": 1
+                },
+                "custom": {},
+                "children": [
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Caption"
+                    },
+                    "props": {
+                      "text": "Line OEE",
+                      "style": {
+                        "fontSize": "12px",
+                        "color": "#485869",
+                        "fontWeight": 600
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "expr",
+                          "config": {
+                            "expression": "if(len({view.custom.kpi.shift}) > 0, \"Line OEE, shift \" + {view.custom.kpi.shift}, \"Line OEE\")"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Value"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "fontSize": "26px",
+                        "fontWeight": 700,
+                        "color": "#18222e",
+                        "whiteSpace": "normal",
+                        "overflowWrap": "anywhere"
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.kpi.oee"
+                          }
+                        }
+                      },
+                      "props.style.color": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.kpi.oeeColor"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "ia.container.flex",
+                "version": 0,
+                "meta": {
+                  "name": "KpiGood"
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "backgroundColor": "#ffffff",
+                    "border": "1px solid #d6dce3",
+                    "borderRadius": "6px",
+                    "padding": "10px 14px",
+                    "gap": "2px",
+                    "overflow": "hidden"
+                  }
+                },
+                "position": {
+                  "basis": "180px",
+                  "grow": 1,
+                  "shrink": 1
+                },
+                "custom": {},
+                "children": [
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Caption"
+                    },
+                    "props": {
+                      "text": "Good boards",
+                      "style": {
+                        "fontSize": "12px",
+                        "color": "#485869",
+                        "fontWeight": 600
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {}
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Value"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "fontSize": "26px",
+                        "fontWeight": 700,
+                        "color": "#18222e",
+                        "whiteSpace": "normal",
+                        "overflowWrap": "anywhere"
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.kpi.good"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "ia.container.flex",
+                "version": 0,
+                "meta": {
+                  "name": "KpiFpy"
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "backgroundColor": "#ffffff",
+                    "border": "1px solid #d6dce3",
+                    "borderRadius": "6px",
+                    "padding": "10px 14px",
+                    "gap": "2px",
+                    "overflow": "hidden"
+                  }
+                },
+                "position": {
+                  "basis": "180px",
+                  "grow": 1,
+                  "shrink": 1
+                },
+                "custom": {},
+                "children": [
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Caption"
+                    },
+                    "props": {
+                      "text": "First-pass yield",
+                      "style": {
+                        "fontSize": "12px",
+                        "color": "#485869",
+                        "fontWeight": 600
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {}
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Value"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "fontSize": "26px",
+                        "fontWeight": 700,
+                        "color": "#18222e",
+                        "whiteSpace": "normal",
+                        "overflowWrap": "anywhere"
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.kpi.fpy"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Sub"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "fontSize": "12px",
+                        "color": "#485869"
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.kpi.fpySub"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "ia.container.flex",
+                "version": 0,
+                "meta": {
+                  "name": "KpiStop"
+                },
+                "props": {
+                  "direction": "column",
+                  "style": {
+                    "backgroundColor": "#ffffff",
+                    "border": "1px solid #d6dce3",
+                    "borderRadius": "6px",
+                    "padding": "10px 14px",
+                    "gap": "2px",
+                    "overflow": "hidden"
+                  }
+                },
+                "position": {
+                  "basis": "180px",
+                  "grow": 1,
+                  "shrink": 1
+                },
+                "custom": {},
+                "children": [
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Caption"
+                    },
+                    "props": {
+                      "text": "Biggest stop",
+                      "style": {
+                        "fontSize": "12px",
+                        "color": "#485869",
+                        "fontWeight": 600
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {}
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Value"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "fontSize": "18px",
+                        "fontWeight": 700,
+                        "color": "#18222e",
+                        "whiteSpace": "normal",
+                        "overflowWrap": "anywhere"
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.kpi.stop"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.display.label",
+                    "version": 0,
+                    "meta": {
+                      "name": "Sub"
+                    },
+                    "props": {
+                      "text": "",
+                      "style": {
+                        "fontSize": "12px",
+                        "color": "#485869"
+                      }
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "propConfig": {
+                      "props.text": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.kpi.stopSub"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "ia.container.flex",
+        "version": 0,
+        "meta": {
+          "name": "LineSection"
+        },
+        "props": {
+          "direction": "column",
+          "style": {
+            "gap": "6px"
+          }
+        },
+        "position": {
+          "basis": "auto",
+          "shrink": 0
+        },
+        "custom": {},
+        "children": [
+          {
+            "type": "ia.display.label",
+            "version": 0,
+            "meta": {
+              "name": "LineHeading"
+            },
+            "props": {
+              "text": "Line now",
+              "style": {
+                "fontSize": "17px",
+                "fontWeight": 650,
+                "color": "#18222e"
+              }
+            },
+            "position": {
+              "basis": "auto",
+              "shrink": 0
+            },
+            "custom": {}
+          },
+          {
+            "type": "ia.container.flex",
+            "version": 0,
+            "meta": {
+              "name": "LineCard"
+            },
+            "props": {
+              "direction": "column",
+              "style": {
+                "backgroundColor": "#ffffff",
+                "border": "1px solid #d6dce3",
+                "borderRadius": "6px",
+                "padding": "12px",
+                "gap": "10px"
+              }
+            },
+            "position": {
+              "basis": "auto",
+              "shrink": 0
+            },
+            "custom": {},
+            "children": [
+              {
+                "type": "ia.container.flex",
+                "version": 0,
+                "meta": {
+                  "name": "Diagram"
+                },
+                "props": {
+                  "direction": "row",
+                  "style": {
+                    "gap": "4px",
+                    "overflow": "hidden"
+                  },
+                  "alignItems": "stretch"
+                },
+                "position": {
+                  "basis": "auto",
+                  "shrink": 0
+                },
+                "custom": {},
+                "children": [
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Station_printer"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "padding": "6px 8px",
+                        "borderRadius": "6px",
+                        "gap": "2px",
+                        "minWidth": "0px",
+                        "overflow": "hidden"
+                      }
+                    },
+                    "position": {
+                      "basis": "0px",
+                      "grow": 1,
+                      "shrink": 1
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Name"
+                        },
+                        "props": {
+                          "text": "Printer",
+                          "style": {
+                            "fontSize": "14px",
+                            "fontWeight": 700
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.printer.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "State"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 600,
+                            "whiteSpace": "normal"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.printer.state"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.printer.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Reason"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.printer.reason"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.printer.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Product"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "10px",
+                            "opacity": 0.85,
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.printer.product"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.printer.fg"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "propConfig": {
+                      "props.style.backgroundColor": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.diagram.printer.bg"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Buffer_buf_printer_spi"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "gap": "3px"
+                      },
+                      "justify": "center",
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "38px",
+                      "grow": 0,
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Arrow"
+                        },
+                        "props": {
+                          "text": "→",
+                          "style": {
+                            "fontSize": "16px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.container.flex",
+                        "version": 0,
+                        "meta": {
+                          "name": "Bar"
+                        },
+                        "props": {
+                          "direction": "row",
+                          "style": {
+                            "width": "30px",
+                            "height": "8px",
+                            "backgroundColor": "#d6dce3",
+                            "borderRadius": "4px",
+                            "overflow": "hidden"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "children": [
+                          {
+                            "type": "ia.display.label",
+                            "version": 0,
+                            "meta": {
+                              "name": "Fill"
+                            },
+                            "props": {
+                              "text": "",
+                              "style": {
+                                "height": "8px",
+                                "borderRadius": "4px"
+                              }
+                            },
+                            "position": {
+                              "basis": "auto",
+                              "shrink": 0
+                            },
+                            "custom": {},
+                            "propConfig": {
+                              "props.style.width": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_printer_spi.pct"
+                                  }
+                                }
+                              },
+                              "props.style.backgroundColor": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_printer_spi.fill"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Level"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.buf_printer_spi.text"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Station_spi"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "padding": "6px 8px",
+                        "borderRadius": "6px",
+                        "gap": "2px",
+                        "minWidth": "0px",
+                        "overflow": "hidden"
+                      }
+                    },
+                    "position": {
+                      "basis": "0px",
+                      "grow": 1,
+                      "shrink": 1
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Name"
+                        },
+                        "props": {
+                          "text": "SPI",
+                          "style": {
+                            "fontSize": "14px",
+                            "fontWeight": 700
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.spi.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "State"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 600,
+                            "whiteSpace": "normal"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.spi.state"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.spi.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Reason"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.spi.reason"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.spi.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Product"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "10px",
+                            "opacity": 0.85,
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.spi.product"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.spi.fg"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "propConfig": {
+                      "props.style.backgroundColor": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.diagram.spi.bg"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Buffer_buf_spi_pnp"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "gap": "3px"
+                      },
+                      "justify": "center",
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "38px",
+                      "grow": 0,
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Arrow"
+                        },
+                        "props": {
+                          "text": "→",
+                          "style": {
+                            "fontSize": "16px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.container.flex",
+                        "version": 0,
+                        "meta": {
+                          "name": "Bar"
+                        },
+                        "props": {
+                          "direction": "row",
+                          "style": {
+                            "width": "30px",
+                            "height": "8px",
+                            "backgroundColor": "#d6dce3",
+                            "borderRadius": "4px",
+                            "overflow": "hidden"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "children": [
+                          {
+                            "type": "ia.display.label",
+                            "version": 0,
+                            "meta": {
+                              "name": "Fill"
+                            },
+                            "props": {
+                              "text": "",
+                              "style": {
+                                "height": "8px",
+                                "borderRadius": "4px"
+                              }
+                            },
+                            "position": {
+                              "basis": "auto",
+                              "shrink": 0
+                            },
+                            "custom": {},
+                            "propConfig": {
+                              "props.style.width": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_spi_pnp.pct"
+                                  }
+                                }
+                              },
+                              "props.style.backgroundColor": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_spi_pnp.fill"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Level"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.buf_spi_pnp.text"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Station_pnp"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "padding": "6px 8px",
+                        "borderRadius": "6px",
+                        "gap": "2px",
+                        "minWidth": "0px",
+                        "overflow": "hidden"
+                      }
+                    },
+                    "position": {
+                      "basis": "0px",
+                      "grow": 1,
+                      "shrink": 1
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Name"
+                        },
+                        "props": {
+                          "text": "Pick & place",
+                          "style": {
+                            "fontSize": "14px",
+                            "fontWeight": 700
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.pnp.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "State"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 600,
+                            "whiteSpace": "normal"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.pnp.state"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.pnp.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Reason"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.pnp.reason"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.pnp.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Product"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "10px",
+                            "opacity": 0.85,
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.pnp.product"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.pnp.fg"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "propConfig": {
+                      "props.style.backgroundColor": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.diagram.pnp.bg"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Buffer_buf_pnp_reflow"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "gap": "3px"
+                      },
+                      "justify": "center",
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "38px",
+                      "grow": 0,
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Arrow"
+                        },
+                        "props": {
+                          "text": "→",
+                          "style": {
+                            "fontSize": "16px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.container.flex",
+                        "version": 0,
+                        "meta": {
+                          "name": "Bar"
+                        },
+                        "props": {
+                          "direction": "row",
+                          "style": {
+                            "width": "30px",
+                            "height": "8px",
+                            "backgroundColor": "#d6dce3",
+                            "borderRadius": "4px",
+                            "overflow": "hidden"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "children": [
+                          {
+                            "type": "ia.display.label",
+                            "version": 0,
+                            "meta": {
+                              "name": "Fill"
+                            },
+                            "props": {
+                              "text": "",
+                              "style": {
+                                "height": "8px",
+                                "borderRadius": "4px"
+                              }
+                            },
+                            "position": {
+                              "basis": "auto",
+                              "shrink": 0
+                            },
+                            "custom": {},
+                            "propConfig": {
+                              "props.style.width": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_pnp_reflow.pct"
+                                  }
+                                }
+                              },
+                              "props.style.backgroundColor": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_pnp_reflow.fill"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Level"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.buf_pnp_reflow.text"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Station_reflow"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "padding": "6px 8px",
+                        "borderRadius": "6px",
+                        "gap": "2px",
+                        "minWidth": "0px",
+                        "overflow": "hidden"
+                      }
+                    },
+                    "position": {
+                      "basis": "0px",
+                      "grow": 1,
+                      "shrink": 1
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Name"
+                        },
+                        "props": {
+                          "text": "Reflow",
+                          "style": {
+                            "fontSize": "14px",
+                            "fontWeight": 700
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.reflow.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "State"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 600,
+                            "whiteSpace": "normal"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.reflow.state"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.reflow.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Reason"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.reflow.reason"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.reflow.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Product"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "10px",
+                            "opacity": 0.85,
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.reflow.product"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.reflow.fg"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "propConfig": {
+                      "props.style.backgroundColor": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.diagram.reflow.bg"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Buffer_buf_reflow_aoi"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "gap": "3px"
+                      },
+                      "justify": "center",
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "38px",
+                      "grow": 0,
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Arrow"
+                        },
+                        "props": {
+                          "text": "→",
+                          "style": {
+                            "fontSize": "16px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.container.flex",
+                        "version": 0,
+                        "meta": {
+                          "name": "Bar"
+                        },
+                        "props": {
+                          "direction": "row",
+                          "style": {
+                            "width": "30px",
+                            "height": "8px",
+                            "backgroundColor": "#d6dce3",
+                            "borderRadius": "4px",
+                            "overflow": "hidden"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "children": [
+                          {
+                            "type": "ia.display.label",
+                            "version": 0,
+                            "meta": {
+                              "name": "Fill"
+                            },
+                            "props": {
+                              "text": "",
+                              "style": {
+                                "height": "8px",
+                                "borderRadius": "4px"
+                              }
+                            },
+                            "position": {
+                              "basis": "auto",
+                              "shrink": 0
+                            },
+                            "custom": {},
+                            "propConfig": {
+                              "props.style.width": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_reflow_aoi.pct"
+                                  }
+                                }
+                              },
+                              "props.style.backgroundColor": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_reflow_aoi.fill"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Level"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.buf_reflow_aoi.text"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Station_aoi"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "padding": "6px 8px",
+                        "borderRadius": "6px",
+                        "gap": "2px",
+                        "minWidth": "0px",
+                        "overflow": "hidden"
+                      }
+                    },
+                    "position": {
+                      "basis": "0px",
+                      "grow": 1,
+                      "shrink": 1
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Name"
+                        },
+                        "props": {
+                          "text": "AOI",
+                          "style": {
+                            "fontSize": "14px",
+                            "fontWeight": 700
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.aoi.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "State"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 600,
+                            "whiteSpace": "normal"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.aoi.state"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.aoi.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Reason"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.aoi.reason"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.aoi.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Product"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "10px",
+                            "opacity": 0.85,
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.aoi.product"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.aoi.fg"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "propConfig": {
+                      "props.style.backgroundColor": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.diagram.aoi.bg"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Buffer_buf_aoi_ict"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "gap": "3px"
+                      },
+                      "justify": "center",
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "38px",
+                      "grow": 0,
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Arrow"
+                        },
+                        "props": {
+                          "text": "→",
+                          "style": {
+                            "fontSize": "16px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.container.flex",
+                        "version": 0,
+                        "meta": {
+                          "name": "Bar"
+                        },
+                        "props": {
+                          "direction": "row",
+                          "style": {
+                            "width": "30px",
+                            "height": "8px",
+                            "backgroundColor": "#d6dce3",
+                            "borderRadius": "4px",
+                            "overflow": "hidden"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "children": [
+                          {
+                            "type": "ia.display.label",
+                            "version": 0,
+                            "meta": {
+                              "name": "Fill"
+                            },
+                            "props": {
+                              "text": "",
+                              "style": {
+                                "height": "8px",
+                                "borderRadius": "4px"
+                              }
+                            },
+                            "position": {
+                              "basis": "auto",
+                              "shrink": 0
+                            },
+                            "custom": {},
+                            "propConfig": {
+                              "props.style.width": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_aoi_ict.pct"
+                                  }
+                                }
+                              },
+                              "props.style.backgroundColor": {
+                                "binding": {
+                                  "type": "property",
+                                  "config": {
+                                    "path": "view.custom.diagram.buf_aoi_ict.fill"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Level"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869",
+                            "textAlign": "center"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.buf_aoi_ict.text"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Station_ict"
+                    },
+                    "props": {
+                      "direction": "column",
+                      "style": {
+                        "padding": "6px 8px",
+                        "borderRadius": "6px",
+                        "gap": "2px",
+                        "minWidth": "0px",
+                        "overflow": "hidden"
+                      }
+                    },
+                    "position": {
+                      "basis": "0px",
+                      "grow": 1,
+                      "shrink": 1
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Name"
+                        },
+                        "props": {
+                          "text": "ICT",
+                          "style": {
+                            "fontSize": "14px",
+                            "fontWeight": 700
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.ict.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "State"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "12px",
+                            "fontWeight": 600,
+                            "whiteSpace": "normal"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.ict.state"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.ict.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Reason"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "11px",
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.ict.reason"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.ict.fg"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Product"
+                        },
+                        "props": {
+                          "text": "",
+                          "style": {
+                            "fontSize": "10px",
+                            "opacity": 0.85,
+                            "whiteSpace": "normal",
+                            "overflowWrap": "anywhere"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {},
+                        "propConfig": {
+                          "props.text": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.ict.product"
+                              }
+                            }
+                          },
+                          "props.style.color": {
+                            "binding": {
+                              "type": "property",
+                              "config": {
+                                "path": "view.custom.diagram.ict.fg"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "propConfig": {
+                      "props.style.backgroundColor": {
+                        "binding": {
+                          "type": "property",
+                          "config": {
+                            "path": "view.custom.diagram.ict.bg"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "ia.container.flex",
+                "version": 0,
+                "meta": {
+                  "name": "Legend"
+                },
+                "props": {
+                  "direction": "row",
+                  "style": {
+                    "gap": "12px"
+                  },
+                  "wrap": "wrap"
+                },
+                "position": {
+                  "basis": "auto",
+                  "shrink": 0
+                },
+                "custom": {},
+                "children": [
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Legend_RUNNING"
+                    },
+                    "props": {
+                      "direction": "row",
+                      "style": {
+                        "gap": "4px"
+                      },
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Swatch"
+                        },
+                        "props": {
+                          "text": " ",
+                          "style": {
+                            "width": "12px",
+                            "height": "12px",
+                            "borderRadius": "3px",
+                            "backgroundColor": "#2e8b57"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Text"
+                        },
+                        "props": {
+                          "text": "Running",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Legend_STARVED"
+                    },
+                    "props": {
+                      "direction": "row",
+                      "style": {
+                        "gap": "4px"
+                      },
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Swatch"
+                        },
+                        "props": {
+                          "text": " ",
+                          "style": {
+                            "width": "12px",
+                            "height": "12px",
+                            "borderRadius": "3px",
+                            "backgroundColor": "#f6e7a8"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Text"
+                        },
+                        "props": {
+                          "text": "Starved (waiting upstream)",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Legend_BLOCKED"
+                    },
+                    "props": {
+                      "direction": "row",
+                      "style": {
+                        "gap": "4px"
+                      },
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Swatch"
+                        },
+                        "props": {
+                          "text": " ",
+                          "style": {
+                            "width": "12px",
+                            "height": "12px",
+                            "borderRadius": "3px",
+                            "backgroundColor": "#f7c59f"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Text"
+                        },
+                        "props": {
+                          "text": "Blocked (waiting downstream)",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Legend_DOWN"
+                    },
+                    "props": {
+                      "direction": "row",
+                      "style": {
+                        "gap": "4px"
+                      },
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Swatch"
+                        },
+                        "props": {
+                          "text": " ",
+                          "style": {
+                            "width": "12px",
+                            "height": "12px",
+                            "borderRadius": "3px",
+                            "backgroundColor": "#d64545"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Text"
+                        },
+                        "props": {
+                          "text": "Down",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Legend_STARVED_MATERIAL"
+                    },
+                    "props": {
+                      "direction": "row",
+                      "style": {
+                        "gap": "4px"
+                      },
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Swatch"
+                        },
+                        "props": {
+                          "text": " ",
+                          "style": {
+                            "width": "12px",
+                            "height": "12px",
+                            "borderRadius": "3px",
+                            "backgroundColor": "#a23b72"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Text"
+                        },
+                        "props": {
+                          "text": "Out of material",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Legend_SETUP"
+                    },
+                    "props": {
+                      "direction": "row",
+                      "style": {
+                        "gap": "4px"
+                      },
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Swatch"
+                        },
+                        "props": {
+                          "text": " ",
+                          "style": {
+                            "width": "12px",
+                            "height": "12px",
+                            "borderRadius": "3px",
+                            "backgroundColor": "#3b78c4"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Text"
+                        },
+                        "props": {
+                          "text": "Setup / changeover",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ia.container.flex",
+                    "version": 0,
+                    "meta": {
+                      "name": "Legend_PM"
+                    },
+                    "props": {
+                      "direction": "row",
+                      "style": {
+                        "gap": "4px"
+                      },
+                      "alignItems": "center"
+                    },
+                    "position": {
+                      "basis": "auto",
+                      "shrink": 0
+                    },
+                    "custom": {},
+                    "children": [
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Swatch"
+                        },
+                        "props": {
+                          "text": " ",
+                          "style": {
+                            "width": "12px",
+                            "height": "12px",
+                            "borderRadius": "3px",
+                            "backgroundColor": "#7b8798"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      },
+                      {
+                        "type": "ia.display.label",
+                        "version": 0,
+                        "meta": {
+                          "name": "Text"
+                        },
+                        "props": {
+                          "text": "Planned maint.",
+                          "style": {
+                            "fontSize": "11px",
+                            "color": "#485869"
+                          }
+                        },
+                        "position": {
+                          "basis": "auto",
+                          "shrink": 0
+                        },
+                        "custom": {}
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       {
         "type": "ia.container.flex",

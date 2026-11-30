@@ -29,6 +29,13 @@ to the OEE, downtime, yield, and reject tables. With **All shifts**, those
 tables retain the I4 rows for each shift. Current station status, buffers,
 recent state changes, and output targets apply to the whole selected run.
 
+The top of the page has a **Latest shift** KPI row (line OEE, good boards,
+first-pass yield, biggest stop) and a **Line now** diagram: one card per station
+coloured by state, with buffer fill bars between them. Both only select and
+format rows from the existing Named Queries. They are generated into
+`Dashboard/view.json` by `python ignition/build_overview.py`, which can be
+rerun safely after editing the cards there.
+
 The connection definition is configured at the Gateway. The project contains
 the Perspective view, page configuration, and parameterized Named Queries.
 
