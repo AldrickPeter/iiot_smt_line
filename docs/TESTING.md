@@ -141,6 +141,14 @@ Postgres → Ignition.
    names the root cause using only the Ignition screens. This is the proof
    for objective 5.
 
+`python main.py e2e [--scenario NAME | --factory] [--hours H] [--speed X]` runs
+the data check without Docker: it starts L2, Node-RED, an MQTT/TLS broker, the
+ingest and a throwaway PostgreSQL, waits until every message has been stored,
+and then checks that the message counts and every counts/buffers snapshot equal
+the oracle's before running `compare_to_truth`. The same command covers most of
+the L3 black-box test above (message set and payload values), but not the
+resilience tests.
+
 ## 6. Where tests run
 
 | Where | What |

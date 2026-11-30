@@ -43,10 +43,10 @@ The system follows the five-layer IIoT stack, with data flowing from the simulat
 | 1 | L1 simulator and OEE metrics | Done |
 | — | Contracts, test tools and contract tests | Done (`contracts/`, `tools/oracle.py`, `tests/test_contracts.py`) |
 | 2 | L2 OPC UA server on the simulator tags | [Done](opcua_server/README.md): asyncua server, paced or unpaced, streams equal the oracle's I2 output |
-| 3 | L3 Node-RED gateway: events, buffering, MQTT over TLS | Not started |
-| 4 | L4 cloud database and OEE calculations | [Done](cloud/README.md): TimescaleDB schema, MQTT ingest, I4 views, `mqtt_replay.py`, `compare_to_truth.py`; Docker stack not yet run end to end |
-| 5 | L5 Ignition dashboard as the HMI | [Perspective project ready for import](ignition/README.md); Gateway and L4 integration pending |
-| 6 | End-to-end validation with the three scripted faults | Not started |
+| 3 | L3 Node-RED gateway: events, buffering, MQTT over TLS | [Done](edge/README.md): durable windowed outbox, counts and buffer snapshots exact against the oracle at 60x and 300x |
+| 4 | L4 cloud database and OEE calculations | [Done](cloud/README.md): TimescaleDB schema, MQTT ingest, I4 views, `mqtt_replay.py`, `compare_to_truth.py`; run end to end with `main.py` (local PostgreSQL), Docker stack not yet run |
+| 5 | L5 Ignition dashboard as the HMI | [Done](ignition/README.md): Perspective page with a KPI row, a live line diagram and the I4 tables, running against the live stack on Ignition 8.3 |
+| 6 | End-to-end validation with the three scripted faults | In progress: `python main.py e2e` passes through L1–L4 for `nozzle_fault` and the two-line factory; `stencil_wear`, `feeder_depletion` and the blind operator test are still to do |
 
 The dashboard is built in Ignition, since that is the platform used in our course. Ignition could do most of the stack by itself (it has its own OPC UA client, MQTT modules and historian), so one rule keeps the architecture honest: **Ignition reads only the L4 database views** and never calculates OEE, yield or Pareto itself. All metrics therefore come from one place, and the dashboard and the cloud cannot disagree.
 
@@ -95,7 +95,7 @@ pip install -r requirements.txt
 python -m pytest
 ```
 
-The suite contains 148 tests (112 simulator tests grouped by milestone, 28 contract tests and 8 OPC UA server tests) and takes approximately two minutes. With `pip install -r cloud/requirements.txt` it also runs the 37 L4 database tests in `cloud/tests/` (185 in all, about four minutes); they start their own throwaway PostgreSQL. The main entry points are listed below.
+The suite contains 148 tests (112 simulator tests grouped by milestone, 28 contract tests and 8 OPC UA server tests) and takes approximately two minutes. With `pip install -r cloud/requirements.txt` it also runs the 37 L4 database tests in `cloud/tests/` (185 in all, about four minutes); they start their own throwaway PostgreSQL. `python main.py test` runs the same suite. The main entry points are listed below.
 
 ```bash
 python scripts/run_headless.py --hours 24                        # one line, full metrics report
@@ -110,7 +110,7 @@ In the viewer, Up/Down changes the simulation speed from 1x to 3600x, Space paus
 
 ### Running the whole stack on one machine (`main.py`)
 
-`main.py` starts L1 to L4 together without Docker, which is the quickest way to see data flow from the simulator into the database views:
+`main.py` starts L1 to L4 together without Docker, which is the quickest way to see data flow from the simulator into the database views and the dashboard. It needs `pip install -r requirements.txt -r cloud/requirements.txt` and Node.js:
 
 ```bash
 python main.py test                                  # every test suite
@@ -120,7 +120,9 @@ python main.py up --factory                          # live stack until Ctrl+C; 
 python main.py status                                # runs stored in the database
 ```
 
-It runs each layer as its own process, with logs in `.runtime/logs/`. The database is `DATABASE_URL` from `cloud/.env` if that is set, otherwise a private local PostgreSQL (`pgserver`); `e2e` always uses a throwaway one unless `--keep-db` is given. The broker is MQTT over TLS on 8883 with the passwords and ACLs from `cloud/mosquitto/`: Mosquitto if it is on `PATH`, otherwise the pure-Python `amqtt` broker. The edge is Node-RED running `edge/flows.json`, installed once with npm into `.runtime/edge-npm` (Node.js is required). Certificates and MQTT passwords are generated once into `.runtime/` (git-ignored). Ignition is not started. The Docker files remain the way to deploy.
+It runs each layer as its own process, with logs in `.runtime/logs/`. The database is `DATABASE_URL` from `cloud/.env` if that is set, otherwise a private local PostgreSQL (`pgserver`); `e2e` always uses a throwaway one unless `--keep-db` is given. The broker is MQTT over TLS on 8883 with the passwords and ACLs from `cloud/mosquitto/`: Mosquitto if it is on `PATH`, otherwise the pure-Python `amqtt` broker. The edge is Node-RED running `edge/flows.json`, installed once with npm into `.runtime/edge-npm` (Node.js is required). Certificates and MQTT passwords are generated once into `.runtime/` (git-ignored). The Docker files remain the way to deploy.
+
+`up` dates each run from today's 06:00 UTC (the start of shift A), so the dashboard shows current dates; `e2e` uses a fixed date (2026-10-21) so its run id never changes. Pass `--epoch` to choose. Ignition is not started by `main.py`: point the Gateway's `SMT_OEE` connection at the database URL that `up` prints (the local server listens on `127.0.0.1:54329`, user `postgres`, no password, for local use only) and open the Perspective project from `ignition/`. The dashboard shows times in the Gateway's time zone, while shifts are defined in UTC.
 
 `e2e` checks three things: every message the oracle predicts arrived, every counts and buffers snapshot holds exactly the oracle's values, and `tools/compare_to_truth.py` passes. A one-hour run at the default 60x takes about a minute (both lines: about 4,000 messages), and the same check passes at 300x.
 
@@ -177,7 +179,10 @@ contracts/                JSON Schemas, examples, OPC UA node list, view columns
 tools/oracle.py           expected output of every interface for any seed
 tools/mqtt_replay.py      publish a run's I3 messages (or store them straight into L4)
 tools/compare_to_truth.py check the L4 views against the simulator for a run id
-ignition/                L5: Perspective project, Named Queries and acceptance checklist
+main.py                   run L1–L4 on one machine (test, e2e, up, status); state in .runtime/
+ignition/                 L5: Perspective project, Named Queries, acceptance checklist,
+                          build_overview.py (generates the KPI row and line diagram)
+edge/                     L3: Node-RED flow, settings and Docker image
 cloud/                    L4: SQL schema and I4 views, MQTT ingest, master-data seed, Docker stack, tests
 opcua_server/             L2: asyncua OPC UA server around the simulator, and its tests
 tests/                    simulator milestone tests and contract tests
@@ -188,3 +193,4 @@ OEE_Monitoring_SMT_Line.pptx   project proposal presentation
 The L3 Node-RED flow and run instructions are in [edge/README.md](edge/README.md).
 The root `docker-compose.yml` includes the cloud services and Node-RED edge. Run the
 OPC UA server (`python -m opcua_server --factory`, see [opcua_server/README.md](opcua_server/README.md)) on the host for the edge to connect to.
+Without Docker, `python main.py up` runs all of this on one machine (Section 5).

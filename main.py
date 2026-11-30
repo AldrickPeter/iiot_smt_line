@@ -305,7 +305,23 @@ class LocalPostgres:
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                               check=check, timeout=timeout)
 
+    def ensure_timezones(self) -> None:
+        """pgserver's PostgreSQL ships without the IANA time-zone files, so it rejects
+        clients that send a named zone (Ignition's JDBC driver sends the PC's, e.g.
+        America/Phoenix). The Python tzdata package has the same TZif files."""
+        target = self.bin.parent / "share" / "postgresql" / "timezone"
+        if (target / "UTC").exists():
+            return
+        try:
+            import tzdata
+        except ImportError:
+            log("database: `pip install tzdata` so clients in named time zones (Ignition) can connect")
+            return
+        shutil.copytree(Path(tzdata.__file__).parent / "zoneinfo", target, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__init__.py", "__pycache__", "*.pyc"))
+
     def start(self) -> str:
+        self.ensure_timezones()
         if not (self.datadir / "PG_VERSION").exists():
             self.datadir.mkdir(parents=True, exist_ok=True)
             subprocess.run([str(self.bin / "initdb"), "-D", str(self.datadir), "-U", "postgres",
@@ -689,20 +705,21 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("test", help="run every test suite (extra args go to pytest)")
     t.set_defaults(fn=cmd_test)
 
-    def run_options(sp, speed: float, hours: float | None):
+    def run_options(sp, speed: float, hours: float | None, epoch: str | None = DEFAULT_EPOCH):
         sp.add_argument("--factory", action="store_true", help="both lines in config/factory.yaml")
         sp.add_argument("--scenario", default=None, help="stencil_wear, feeder_depletion, nozzle_fault, ...")
         sp.add_argument("--seed", type=int, default=1)
         sp.add_argument("--hours", type=float, default=hours, help="sim hours to run")
         sp.add_argument("--speed", type=float, default=speed, help="sim-s per wall-s (OPC UA server pacing)")
-        sp.add_argument("--epoch", default=DEFAULT_EPOCH, help="sim t=0 (fixed, so the run id is stable)")
+        sp.add_argument("--epoch", default=epoch,
+                        help="sim t=0, ISO UTC (e2e: a fixed date, so the run id is stable; up: today 06:00Z)")
         sp.add_argument("--opc-port", type=int, default=4840)
         sp.add_argument("--mqtt-port", type=int, default=8883)
         sp.add_argument("--local-db", action="store_true", help="ignore DATABASE_URL, use the local PostgreSQL")
         sp.add_argument("--pg-port", type=int, default=54329, help="port of the local PostgreSQL")
 
     u = sub.add_parser("up", help="start the full stack until Ctrl+C")
-    run_options(u, speed=60, hours=None)
+    run_options(u, speed=60, hours=None, epoch=None)
     u.set_defaults(fn=cmd_up)
 
     e = sub.add_parser("e2e", help="one run through L1..L4, then compare the views with the simulator")
@@ -721,6 +738,9 @@ def main(argv: list[str] | None = None) -> int:
     b.set_defaults(fn=cmd_broker)
 
     args, extra = p.parse_known_args(argv)
+    if getattr(args, "epoch", "") is None:   # up: today 06:00 UTC, the start of shift A
+        from tools.oracle import default_epoch
+        args.epoch = default_epoch().strftime("%Y-%m-%dT%H:%M:%SZ")
     if args.cmd == "test":
         args.pytest_args = extra          # e.g. python main.py test -q -k contracts
     elif extra:

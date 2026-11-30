@@ -8,3 +8,5 @@ pgserver>=0.1; platform_machine != "aarch64"
 pytest>=8.0
 # main.py up / e2e: MQTT broker used when Mosquitto is not installed
 amqtt>=0.12
+# main.py: time-zone files for the local PostgreSQL (Ignition sends a named zone)
+tzdata
