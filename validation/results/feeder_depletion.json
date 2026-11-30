@@ -1,0 +1,326 @@
+{
+  "scenario": "feeder_depletion",
+  "run_id": "20261102T0600Z-s1-feeder_depletion",
+  "hours": 8.0,
+  "seed": 1,
+  "speed": 300,
+  "description": "The material handler is overloaded from the start: every low-reel call is missed, and when a feeder actually runs empty it takes about 10 min for someone to come. On top of that, three reels are found nearly empty during the shift. Expected: the bottleneck (pick-and-place) loses most of its time to FEEDER_EMPTY material stops.",
+  "e2e": {
+    "exit_code": 0,
+    "wall_s": 136,
+    "received_vs_expected": {
+      "state_events": [
+        3786,
+        3786
+      ],
+      "intervals": [
+        3780,
+        3780
+      ],
+      "boards": [
+        551,
+        551
+      ],
+      "station_counts": [
+        2880,
+        2880
+      ],
+      "buffer_snapshots": [
+        2880,
+        2880
+      ]
+    },
+    "snapshots_exact": [
+      5760,
+      5760
+    ],
+    "log": "results/feeder_depletion_e2e.log"
+  },
+  "data_check": {
+    "compare_to_truth_problems": [],
+    "pass": true
+  },
+  "dashboard": {
+    "verdicts": [
+      {
+        "check": "Downtime table leads with pnp / FEEDER_EMPTY",
+        "shown": "pnp / FEEDER_EMPTY: 6,935 s, 10 stops",
+        "pass": true
+      }
+    ],
+    "checklist": [
+      {
+        "shift": "A",
+        "expected": {
+          "good": 506,
+          "rework": 45,
+          "scrap": 0,
+          "oee": 0.668,
+          "fpy": 0.918
+        },
+        "shown": {
+          "good": 506,
+          "rework": 45,
+          "scrap": 0,
+          "oee": 0.6676388888888889,
+          "fpy": 0.9183303085299456
+        },
+        "pass": true
+      }
+    ],
+    "pages": {
+      "line_oee": [
+        {
+          "shift": "A",
+          "shift_start": "2026-11-02T06:00:00+00:00",
+          "good_out": 506,
+          "oee": 0.6676388888888889
+        }
+      ],
+      "quality": [
+        {
+          "shift": "A",
+          "finished": 551,
+          "good": 506,
+          "rework": 45,
+          "scrap": 0,
+          "fpy": 0.9183303085299456
+        }
+      ],
+      "downtime_top5": [
+        {
+          "station": "pnp",
+          "reason_code": "FEEDER_EMPTY",
+          "state": "STARVED_MATERIAL",
+          "total_s": 6935.0,
+          "occurrences": 10,
+          "shift": "A"
+        },
+        {
+          "station": "printer",
+          "reason_code": "PASTE_LOW",
+          "state": "STARVED_MATERIAL",
+          "total_s": 1589.5,
+          "occurrences": 2,
+          "shift": "A"
+        },
+        {
+          "station": "printer",
+          "reason_code": "STENCIL_WIPE",
+          "state": "DOWN",
+          "total_s": 1425.0,
+          "occurrences": 57,
+          "shift": "A"
+        },
+        {
+          "station": "reflow",
+          "reason_code": "HEATER_FAULT",
+          "state": "DOWN",
+          "total_s": 457.5,
+          "occurrences": 1,
+          "shift": "A"
+        },
+        {
+          "station": "ict",
+          "reason_code": "FIXTURE_FAULT",
+          "state": "DOWN",
+          "total_s": 420.0,
+          "occurrences": 1,
+          "shift": "A"
+        }
+      ],
+      "rejects_top5": [
+        {
+          "blamed_station": "printer",
+          "defect_type": "INSUFFICIENT_PASTE",
+          "count": 20,
+          "shift": "A"
+        },
+        {
+          "blamed_station": "pnp",
+          "defect_type": "MISPLACEMENT",
+          "count": 2,
+          "shift": "A"
+        }
+      ],
+      "station_status": [
+        {
+          "station": "printer",
+          "state": "BLOCKED",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-02T13:59:58+00:00"
+        },
+        {
+          "station": "spi",
+          "state": "BLOCKED",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-02T13:59:54.500000+00:00"
+        },
+        {
+          "station": "pnp",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-02T13:08:41+00:00"
+        },
+        {
+          "station": "reflow",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-02T13:09:19.500000+00:00"
+        },
+        {
+          "station": "aoi",
+          "state": "STARVED",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-02T13:59:50.500000+00:00"
+        },
+        {
+          "station": "ict",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-02T13:59:51+00:00"
+        }
+      ]
+    }
+  },
+  "ground_truth": {
+    "with_fault": {
+      "good": 506,
+      "rework": 45,
+      "scrap": 0,
+      "fpy": 0.9183,
+      "line_oee": 0.6676,
+      "detected_pareto_top3": [
+        [
+          "printer",
+          "INSUFFICIENT_PASTE",
+          20
+        ],
+        [
+          "pnp",
+          "MISPLACEMENT",
+          2
+        ]
+      ],
+      "true_defects_by_origin": {
+        "reflow": 2,
+        "printer": 20,
+        "pnp": 2
+      },
+      "attribution_accuracy": 1.0,
+      "downtime_top3": [
+        [
+          "pnp",
+          "FEEDER_EMPTY",
+          6935,
+          10
+        ],
+        [
+          "printer",
+          "PASTE_LOW",
+          1590,
+          2
+        ],
+        [
+          "printer",
+          "STENCIL_WIPE",
+          1425,
+          57
+        ]
+      ]
+    },
+    "baseline_no_fault": {
+      "good": 588,
+      "rework": 70,
+      "scrap": 0,
+      "fpy": 0.8936,
+      "line_oee": 0.7758,
+      "detected_pareto_top3": [
+        [
+          "printer",
+          "INSUFFICIENT_PASTE",
+          34
+        ],
+        [
+          "reflow",
+          "COLD_JOINT",
+          7
+        ]
+      ],
+      "true_defects_by_origin": {
+        "reflow": 12,
+        "printer": 34
+      },
+      "attribution_accuracy": 1.0,
+      "downtime_top3": [
+        [
+          "pnp",
+          "HEAD_SERVO_FAULT",
+          3386,
+          1
+        ],
+        [
+          "printer",
+          "STENCIL_WIPE",
+          1675,
+          67
+        ],
+        [
+          "printer",
+          "PASTE_LOW",
+          880,
+          2
+        ]
+      ]
+    },
+    "interventions": [
+      {
+        "at_s": 0,
+        "action": "set_operator_response",
+        "median_s": 600,
+        "sigma": 0.5
+      },
+      {
+        "at_s": 0,
+        "action": "set_splice_miss_probability",
+        "station": "pnp",
+        "probability": 1.0
+      },
+      {
+        "at_s": 1800,
+        "action": "set_reel_qty",
+        "station": "pnp",
+        "part": "C0402-100N",
+        "qty": 200
+      },
+      {
+        "at_s": 5400,
+        "action": "set_reel_qty",
+        "station": "pnp",
+        "part": "SOT23-NMOS",
+        "qty": 60
+      },
+      {
+        "at_s": 9000,
+        "action": "set_reel_qty",
+        "station": "pnp",
+        "part": "QFN32-MCU",
+        "qty": 5
+      }
+    ],
+    "expected_root_cause": {
+      "bottleneck_stop": {
+        "station": "pnp",
+        "reason_code": "FEEDER_EMPTY"
+      }
+    }
+  },
+  "screenshots": [],
+  "pass": true
+}

@@ -48,7 +48,7 @@ The system follows the five-layer IIoT stack, with data flowing from the simulat
 | 3 | L3 Node-RED gateway: events, buffering, MQTT over TLS | [Done](edge/README.md): durable windowed outbox, counts and buffer snapshots exact against the oracle at 60x and 300x |
 | 4 | L4 cloud database and OEE calculations | [Done](cloud/README.md): TimescaleDB schema, MQTT ingest, I4 views, `mqtt_replay.py`, `compare_to_truth.py`; run end to end with `main.py` (local PostgreSQL), Docker stack not yet run |
 | 5 | L5 Ignition dashboard as the HMI | [Done](ignition/README.md): Perspective page with a KPI row, a live line diagram and the I4 tables, running against the live stack on Ignition 8.3 |
-| 6 | End-to-end validation with the three scripted faults | In progress: `python main.py e2e` passes through L1–L4 for `nozzle_fault` and the two-line factory; `stencil_wear`, `feeder_depletion` and the blind operator test are still to do |
+| 6 | End-to-end validation with the three scripted faults | [All three pass](validation/RESULTS.md) through L1–L5: every message stored, views match the simulator, the dashboard leads with the injected cause and shows the checklist numbers exactly. The [blind operator test](validation/OPERATOR_TEST.md) still needs a person |
 
 The dashboard is built in Ignition, since that is the platform used in our course. Ignition could do most of the stack by itself (it has its own OPC UA client, MQTT modules and historian), so one rule keeps the architecture honest: **Ignition reads only the L4 database views** and never calculates OEE, yield or Pareto itself. All metrics therefore come from one place, and the dashboard and the cloud cannot disagree.
 
@@ -140,7 +140,7 @@ To check that the metrics point to the right cause, three faults can be injected
 | Feeder depletion | Low-reel calls missed, 10 min operator response | FEEDER_EMPTY is the bottleneck's largest stop | 116 min of empty-feeder stops instead of 7; 506 good boards instead of 588 |
 | Nozzle fault | Nozzle 1 clogs at 30 min, lenient vision check | Misplacement, blamed on the pick-and-place | 124 misplacement rejects; FPY 66.2 % instead of 89.7 % |
 
-In all three cases the diagnosis names the injected cause, and the ground-truth records agree. The nozzle scenario also produced a lesson we had not planned for. Nozzle 1's injected clog was caught after about 10 minutes, but nozzle 3 then clogged on its own, and the lenient vision check let it run for about 1.6 hours. Consequently, the real root cause was the lenient check rather than any one nozzle—a fault injected in one place exposed a weakness somewhere else.
+In all three cases the diagnosis names the injected cause, and the ground-truth records agree. The same holds after the data has gone through every layer of the stack: [validation/RESULTS.md](validation/RESULTS.md) runs each scenario from the simulator to the database and reads it back through the dashboard's own queries. The nozzle scenario also produced a lesson we had not planned for. Nozzle 1's injected clog was caught after about 10 minutes, but nozzle 3 then clogged on its own, and the lenient vision check let it run for about 1.6 hours. Consequently, the real root cause was the lenient check rather than any one nozzle—a fault injected in one place exposed a weakness somewhere else.
 
 ## 7. Contracts and the test oracle
 
@@ -188,6 +188,7 @@ edge/                     L3: Node-RED flow, settings and Docker image
 cloud/                    L4: SQL schema and I4 views, MQTT ingest, master-data seed, Docker stack, tests
 opcua_server/             L2: asyncua OPC UA server around the simulator, and its tests
 tests/                    simulator milestone tests and contract tests
+validation/               step 6: end-to-end runs of the three faults, RESULTS.md, operator test
 docs/                     ARCHITECTURE.md, INTERFACES.md, TESTING.md, figures/
 OEE_Monitoring_SMT_Line.pptx   project proposal presentation
 ```

@@ -1,0 +1,318 @@
+{
+  "scenario": "nozzle_fault",
+  "run_id": "20261103T0600Z-s1-nozzle_fault",
+  "hours": 4.0,
+  "seed": 1,
+  "speed": 300,
+  "description": "The pick-and-place vision check has been set too lenient (it only stops after 6 failed picks in a row instead of 3), and nozzle 1 clogs at t = 30 min. The clogged nozzle keeps placing parts with large offsets for a while before the machine notices, and so does any nozzle that clogs on its own later. Expected: misplacement defects blamed on pick-and-place top the defect Pareto, and the true defects trace back to clogged nozzles.",
+  "e2e": {
+    "exit_code": 0,
+    "wall_s": 83,
+    "received_vs_expected": {
+      "state_events": [
+        2200,
+        2200
+      ],
+      "intervals": [
+        2194,
+        2194
+      ],
+      "boards": [
+        343,
+        343
+      ],
+      "station_counts": [
+        1440,
+        1440
+      ],
+      "buffer_snapshots": [
+        1440,
+        1440
+      ]
+    },
+    "snapshots_exact": [
+      2880,
+      2880
+    ],
+    "log": "results/nozzle_fault_e2e.log"
+  },
+  "data_check": {
+    "compare_to_truth_problems": [],
+    "pass": true
+  },
+  "dashboard": {
+    "verdicts": [
+      {
+        "check": "Rejects table leads with pnp / MISPLACEMENT in every shift",
+        "shown": {
+          "A": "pnp / MISPLACEMENT (124)"
+        },
+        "pass": true
+      }
+    ],
+    "checklist": [
+      {
+        "shift": "A",
+        "expected": {
+          "good": 227,
+          "rework": 104,
+          "scrap": 12,
+          "oee": 0.599,
+          "fpy": 0.662
+        },
+        "shown": {
+          "good": 227,
+          "rework": 104,
+          "scrap": 12,
+          "oee": 0.5990277777777778,
+          "fpy": 0.6618075801749271
+        },
+        "pass": true
+      }
+    ],
+    "pages": {
+      "line_oee": [
+        {
+          "shift": "A",
+          "shift_start": "2026-11-03T06:00:00+00:00",
+          "good_out": 227,
+          "oee": 0.5990277777777778
+        }
+      ],
+      "quality": [
+        {
+          "shift": "A",
+          "finished": 343,
+          "good": 227,
+          "rework": 104,
+          "scrap": 12,
+          "fpy": 0.6618075801749271
+        }
+      ],
+      "downtime_top5": [
+        {
+          "station": "reflow",
+          "reason_code": "HEATER_FAULT",
+          "state": "DOWN",
+          "total_s": 1205.0,
+          "occurrences": 1,
+          "shift": "A"
+        },
+        {
+          "station": "printer",
+          "reason_code": "STENCIL_WIPE",
+          "state": "DOWN",
+          "total_s": 900.0,
+          "occurrences": 36,
+          "shift": "A"
+        },
+        {
+          "station": "pnp",
+          "reason_code": "NOZZLE_CLOG",
+          "state": "DOWN",
+          "total_s": 180.0,
+          "occurrences": 2,
+          "shift": "A"
+        },
+        {
+          "station": "printer",
+          "reason_code": "PASTE_LOW",
+          "state": "STARVED_MATERIAL",
+          "total_s": 175.5,
+          "occurrences": 1,
+          "shift": "A"
+        },
+        {
+          "station": "pnp",
+          "reason_code": "FEEDER_EMPTY",
+          "state": "STARVED_MATERIAL",
+          "total_s": 145.5,
+          "occurrences": 1,
+          "shift": "A"
+        }
+      ],
+      "rejects_top5": [
+        {
+          "blamed_station": "pnp",
+          "defect_type": "MISPLACEMENT",
+          "count": 124,
+          "shift": "A"
+        },
+        {
+          "blamed_station": "printer",
+          "defect_type": "INSUFFICIENT_PASTE",
+          "count": 18,
+          "shift": "A"
+        },
+        {
+          "blamed_station": "reflow",
+          "defect_type": "TOMBSTONE",
+          "count": 1,
+          "shift": "A"
+        }
+      ],
+      "station_status": [
+        {
+          "station": "printer",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-03T09:59:47+00:00"
+        },
+        {
+          "station": "spi",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-03T09:59:47+00:00"
+        },
+        {
+          "station": "pnp",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-03T09:34:32.500000+00:00"
+        },
+        {
+          "station": "reflow",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-03T09:07:34.500000+00:00"
+        },
+        {
+          "station": "aoi",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-03T09:59:34.500000+00:00"
+        },
+        {
+          "station": "ict",
+          "state": "STARVED",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-03T09:59:50.500000+00:00"
+        }
+      ]
+    }
+  },
+  "ground_truth": {
+    "with_fault": {
+      "good": 227,
+      "rework": 104,
+      "scrap": 12,
+      "fpy": 0.6618,
+      "line_oee": 0.599,
+      "detected_pareto_top3": [
+        [
+          "pnp",
+          "MISPLACEMENT",
+          124
+        ],
+        [
+          "printer",
+          "INSUFFICIENT_PASTE",
+          18
+        ],
+        [
+          "reflow",
+          "TOMBSTONE",
+          1
+        ]
+      ],
+      "true_defects_by_origin": {
+        "reflow": 2,
+        "pnp": 130,
+        "printer": 19
+      },
+      "attribution_accuracy": 1.0,
+      "downtime_top3": [
+        [
+          "reflow",
+          "HEATER_FAULT",
+          1205,
+          1
+        ],
+        [
+          "printer",
+          "STENCIL_WIPE",
+          900,
+          36
+        ],
+        [
+          "pnp",
+          "NOZZLE_CLOG",
+          180,
+          2
+        ]
+      ]
+    },
+    "baseline_no_fault": {
+      "good": 323,
+      "rework": 37,
+      "scrap": 0,
+      "fpy": 0.8972,
+      "line_oee": 0.8524,
+      "detected_pareto_top3": [
+        [
+          "printer",
+          "INSUFFICIENT_PASTE",
+          21
+        ],
+        [
+          "reflow",
+          "COLD_JOINT",
+          2
+        ]
+      ],
+      "true_defects_by_origin": {
+        "reflow": 3,
+        "printer": 21
+      },
+      "attribution_accuracy": 1.0,
+      "downtime_top3": [
+        [
+          "printer",
+          "STENCIL_WIPE",
+          950,
+          38
+        ],
+        [
+          "reflow",
+          "HEATER_FAULT",
+          602,
+          1
+        ],
+        [
+          "pnp",
+          "FEEDER_EMPTY",
+          424,
+          1
+        ]
+      ]
+    },
+    "interventions": [
+      {
+        "at_s": 0,
+        "action": "set_clog_detection",
+        "station": "pnp",
+        "consecutive_fails": 6
+      },
+      {
+        "at_s": 1800,
+        "action": "clog_nozzle",
+        "station": "pnp",
+        "nozzle": 1
+      }
+    ],
+    "expected_root_cause": {
+      "defect": {
+        "station": "pnp",
+        "type": "MISPLACEMENT"
+      }
+    }
+  },
+  "screenshots": [],
+  "pass": true
+}

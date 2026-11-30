@@ -1,0 +1,46 @@
+[main 20:31:42] end-to-end run 20261101T0600Z-s1-stencil_wear: 12.0 sim-h at 300x
+[main 20:31:44] the oracle expects 22525 stored messages: {'state_events': 6400, 'intervals': 6394, 'boards': 1091, 'station_counts': 4320, 'buffer_snapshots': 4320}
+[main 20:31:44] database: local PostgreSQL on 127.0.0.1:54329, data in .runtime\pgdata
+[main 20:31:49] broker: amqtt (no mosquitto on PATH), TLS on localhost:8883
+[main 20:31:51] ingest: subscribed to smt/v1/#
+[main 20:31:55] opcua: opc.tcp://localhost:4840/smt/ (waits for the edge to subscribe)
+[main 20:32:18] edge: Node-RED on http://127.0.0.1:1880 (flow edge/flows.json)
+[main 20:32:24]     5 s  sim running  edge outbox 11  stored 145/22525  rejected 0
+[main 20:32:29]    10 s  sim running  edge outbox 25  stored 1003/22525  rejected 0
+[main 20:32:34]    15 s  sim running  edge outbox 0  stored 1957/22525  rejected 0
+[main 20:32:39]    20 s  sim running  edge outbox 0  stored 2870/22525  rejected 0
+[main 20:32:44]    25 s  sim running  edge outbox 0  stored 3799/22525  rejected 0
+[main 20:32:49]    30 s  sim running  edge outbox 0  stored 4702/22525  rejected 0
+[main 20:32:54]    35 s  sim running  edge outbox 0  stored 5631/22525  rejected 0
+[main 20:32:59]    40 s  sim running  edge outbox 15  stored 6169/22525  rejected 0
+[main 20:33:04]    45 s  sim running  edge outbox 14  stored 6988/22525  rejected 0
+[main 20:33:09]    50 s  sim running  edge outbox 32  stored 7871/22525  rejected 0
+[main 20:33:14]    55 s  sim running  edge outbox 20  stored 8764/22525  rejected 0
+[main 20:33:19]    60 s  sim running  edge outbox 4  stored 9494/22525  rejected 0
+[main 20:33:24]    65 s  sim running  edge outbox 0  stored 9844/22525  rejected 0
+[main 20:33:29]    70 s  sim running  edge outbox 0  stored 10556/22525  rejected 0
+[main 20:33:34]    76 s  sim running  edge outbox 12  stored 11377/22525  rejected 0
+[main 20:33:39]    81 s  sim running  edge outbox 0  stored 12194/22525  rejected 0
+[main 20:33:44]    86 s  sim running  edge outbox 0  stored 13133/22525  rejected 0
+[main 20:33:49]    91 s  sim running  edge outbox 20  stored 14006/22525  rejected 0
+[main 20:33:54]    96 s  sim running  edge outbox 0  stored 14595/22525  rejected 0
+[main 20:33:59]   101 s  sim running  edge outbox 0  stored 15369/22525  rejected 0
+[main 20:34:04]   106 s  sim running  edge outbox 19  stored 16277/22525  rejected 0
+[main 20:34:09]   111 s  sim running  edge outbox 20  stored 17168/22525  rejected 0
+[main 20:34:14]   116 s  sim running  edge outbox 8  stored 18003/22525  rejected 0
+[main 20:34:19]   121 s  sim running  edge outbox 0  stored 18783/22525  rejected 0
+[main 20:34:24]   126 s  sim running  edge outbox 10  stored 19540/22525  rejected 0
+[main 20:34:29]   131 s  sim running  edge outbox 19  stored 20371/22525  rejected 0
+[main 20:34:34]   136 s  sim running  edge outbox 10  stored 20705/22525  rejected 0
+[main 20:34:39]   141 s  sim running  edge outbox 3  stored 21357/22525  rejected 0
+[main 20:34:44]   146 s  sim running  edge outbox 0  stored 22145/22525  rejected 0
+[main 20:34:49]   151 s  sim done  edge outbox 0  stored 22525/22525  rejected 0
+[main 20:34:49] received vs expected:
+[main 20:34:49]   state_events        6400 /   6400  ok
+[main 20:34:49]   intervals           6394 /   6394  ok
+[main 20:34:49]   boards              1091 /   1091  ok
+[main 20:34:49]   station_counts      4320 /   4320  ok
+[main 20:34:49]   buffer_snapshots    4320 /   4320  ok
+[main 20:34:53] counts / buffers snapshots: 8640 of 8640 equal the oracle exactly
+[main 20:34:53] compare_to_truth: the L4 views match the simulator (INTERFACES section 6 tolerances)
+[main 20:34:57] stopped; logs in .runtime\logs

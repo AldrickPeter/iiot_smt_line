@@ -1,0 +1,363 @@
+{
+  "scenario": "stencil_wear",
+  "run_id": "20261101T0600Z-s1-stencil_wear",
+  "hours": 12.0,
+  "seed": 1,
+  "speed": 300,
+  "description": "The CTRL-BOARD-A stencil is damaged at t = 2 h and from then on wears 12x faster. Paste volume slowly drifts down until more and more pads fall below the 70 % spec. Expected: insufficient-paste defects blamed on the printer climb far above normal and top the defect Pareto.",
+  "e2e": {
+    "exit_code": 0,
+    "wall_s": 197,
+    "received_vs_expected": {
+      "state_events": [
+        6400,
+        6400
+      ],
+      "intervals": [
+        6394,
+        6394
+      ],
+      "boards": [
+        1091,
+        1091
+      ],
+      "station_counts": [
+        4320,
+        4320
+      ],
+      "buffer_snapshots": [
+        4320,
+        4320
+      ]
+    },
+    "snapshots_exact": [
+      8640,
+      8640
+    ],
+    "log": "results/stencil_wear_e2e.log"
+  },
+  "data_check": {
+    "compare_to_truth_problems": [],
+    "pass": true
+  },
+  "dashboard": {
+    "verdicts": [
+      {
+        "check": "Rejects table leads with printer / INSUFFICIENT_PASTE in every shift",
+        "shown": {
+          "A": "printer / INSUFFICIENT_PASTE (68)",
+          "B": "printer / INSUFFICIENT_PASTE (59)"
+        },
+        "pass": true
+      }
+    ],
+    "checklist": [
+      {
+        "shift": "A",
+        "expected": {
+          "good": 602,
+          "rework": 113,
+          "scrap": 0,
+          "oee": 0.794,
+          "fpy": 0.842
+        },
+        "shown": {
+          "good": 602,
+          "rework": 113,
+          "scrap": 0,
+          "oee": 0.7943055555555556,
+          "fpy": 0.8419580419580419
+        },
+        "pass": true
+      },
+      {
+        "shift": "B",
+        "expected": {
+          "good": 300,
+          "rework": 76,
+          "scrap": 0,
+          "oee": 0.792,
+          "fpy": 0.798
+        },
+        "shown": {
+          "good": 300,
+          "rework": 76,
+          "scrap": 0,
+          "oee": 0.7916666666666666,
+          "fpy": 0.7978723404255319
+        },
+        "pass": true
+      }
+    ],
+    "pages": {
+      "line_oee": [
+        {
+          "shift": "B",
+          "shift_start": "2026-11-01T14:00:00+00:00",
+          "good_out": 300,
+          "oee": 0.7916666666666666
+        },
+        {
+          "shift": "A",
+          "shift_start": "2026-11-01T06:00:00+00:00",
+          "good_out": 602,
+          "oee": 0.7943055555555556
+        }
+      ],
+      "quality": [
+        {
+          "shift": "A",
+          "finished": 715,
+          "good": 602,
+          "rework": 113,
+          "scrap": 0,
+          "fpy": 0.8419580419580419
+        },
+        {
+          "shift": "B",
+          "finished": 376,
+          "good": 300,
+          "rework": 76,
+          "scrap": 0,
+          "fpy": 0.7978723404255319
+        }
+      ],
+      "downtime_top5": [
+        {
+          "station": "ict",
+          "reason_code": "FIXTURE_FAULT",
+          "state": "DOWN",
+          "total_s": 2415.5,
+          "occurrences": 2,
+          "shift": "A"
+        },
+        {
+          "station": "printer",
+          "reason_code": "STENCIL_WIPE",
+          "state": "DOWN",
+          "total_s": 1825.0,
+          "occurrences": 73,
+          "shift": "A"
+        },
+        {
+          "station": "reflow",
+          "reason_code": "HEATER_FAULT",
+          "state": "DOWN",
+          "total_s": 1718.0,
+          "occurrences": 1,
+          "shift": "B"
+        },
+        {
+          "station": "printer",
+          "reason_code": "STENCIL_WIPE",
+          "state": "DOWN",
+          "total_s": 950.0,
+          "occurrences": 38,
+          "shift": "B"
+        },
+        {
+          "station": "pnp",
+          "reason_code": "HEAD_SERVO_FAULT",
+          "state": "DOWN",
+          "total_s": 874.0,
+          "occurrences": 1,
+          "shift": "A"
+        }
+      ],
+      "rejects_top5": [
+        {
+          "blamed_station": "printer",
+          "defect_type": "INSUFFICIENT_PASTE",
+          "count": 68,
+          "shift": "A"
+        },
+        {
+          "blamed_station": "printer",
+          "defect_type": "INSUFFICIENT_PASTE",
+          "count": 59,
+          "shift": "B"
+        },
+        {
+          "blamed_station": "reflow",
+          "defect_type": "COLD_JOINT",
+          "count": 8,
+          "shift": "A"
+        },
+        {
+          "blamed_station": "pnp",
+          "defect_type": "MISPLACEMENT",
+          "count": 6,
+          "shift": "B"
+        },
+        {
+          "blamed_station": "reflow",
+          "defect_type": "TOMBSTONE",
+          "count": 1,
+          "shift": "B"
+        }
+      ],
+      "station_status": [
+        {
+          "station": "printer",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-01T17:59:19+00:00"
+        },
+        {
+          "station": "spi",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-01T17:59:49.500000+00:00"
+        },
+        {
+          "station": "pnp",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-01T17:39:12.500000+00:00"
+        },
+        {
+          "station": "reflow",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-01T17:06:43+00:00"
+        },
+        {
+          "station": "aoi",
+          "state": "RUNNING",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-01T17:59:40.500000+00:00"
+        },
+        {
+          "station": "ict",
+          "state": "STARVED",
+          "reason_code": null,
+          "product": "CTRL-BOARD-A",
+          "since_ts": "2026-11-01T17:59:57.500000+00:00"
+        }
+      ]
+    }
+  },
+  "ground_truth": {
+    "with_fault": {
+      "good": 902,
+      "rework": 189,
+      "scrap": 0,
+      "fpy": 0.8268,
+      "line_oee": 0.7934,
+      "detected_pareto_top3": [
+        [
+          "printer",
+          "INSUFFICIENT_PASTE",
+          127
+        ],
+        [
+          "reflow",
+          "COLD_JOINT",
+          8
+        ],
+        [
+          "pnp",
+          "MISPLACEMENT",
+          6
+        ]
+      ],
+      "true_defects_by_origin": {
+        "reflow": 13,
+        "printer": 134,
+        "pnp": 6
+      },
+      "attribution_accuracy": 1.0,
+      "downtime_top3": [
+        [
+          "ict",
+          "FIXTURE_FAULT",
+          2800,
+          4
+        ],
+        [
+          "printer",
+          "STENCIL_WIPE",
+          2775,
+          111
+        ],
+        [
+          "reflow",
+          "HEATER_FAULT",
+          2320,
+          2
+        ]
+      ]
+    },
+    "baseline_no_fault": {
+      "good": 911,
+      "rework": 113,
+      "scrap": 2,
+      "fpy": 0.8879,
+      "line_oee": 0.8013,
+      "detected_pareto_top3": [
+        [
+          "printer",
+          "INSUFFICIENT_PASTE",
+          55
+        ],
+        [
+          "pnp",
+          "MISPLACEMENT",
+          12
+        ],
+        [
+          "reflow",
+          "COLD_JOINT",
+          7
+        ]
+      ],
+      "true_defects_by_origin": {
+        "reflow": 13,
+        "printer": 55,
+        "pnp": 12
+      },
+      "attribution_accuracy": 1.0,
+      "downtime_top3": [
+        [
+          "pnp",
+          "HEAD_SERVO_FAULT",
+          3432,
+          1
+        ],
+        [
+          "printer",
+          "STENCIL_WIPE",
+          2600,
+          104
+        ],
+        [
+          "printer",
+          "PASTE_LOW",
+          1382,
+          4
+        ]
+      ]
+    },
+    "interventions": [
+      {
+        "at_s": 7200,
+        "action": "accelerate_stencil_wear",
+        "station": "printer",
+        "factor": 12
+      }
+    ],
+    "expected_root_cause": {
+      "defect": {
+        "station": "printer",
+        "type": "INSUFFICIENT_PASTE"
+      }
+    }
+  },
+  "screenshots": [],
+  "pass": true
+}

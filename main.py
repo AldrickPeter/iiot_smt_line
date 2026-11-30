@@ -298,6 +298,7 @@ class LocalPostgres:
     def __init__(self, datadir: Path, port: int, throwaway: bool) -> None:
         from pgserver._commands import POSTGRES_BIN_PATH
         self.bin, self.datadir, self.port, self.throwaway = Path(POSTGRES_BIN_PATH), datadir, port, throwaway
+        self.started = False   # stop only a server this process started, never one `up` is using
 
     def _ctl(self, *args: str, check: bool = True, timeout: float = 90) -> subprocess.CompletedProcess:
         # No pipes: the server pg_ctl starts would inherit them and keep run() waiting.
@@ -335,10 +336,12 @@ class LocalPostgres:
                 raise SystemExit(f"port {self.port} is in use; pass --pg-port")
             self._ctl("-l", str(LOGS / f"postgres-{self.datadir.name}.log"), "-w", "-t", "60",
                       "-o", f"-h 127.0.0.1 -p {self.port}", "start")
+            self.started = True
         return f"postgresql://postgres@127.0.0.1:{self.port}/postgres"
 
     def cleanup(self) -> None:
-        self._ctl("stop", "-m", "fast", check=False)
+        if self.started:
+            self._ctl("stop", "-m", "fast", check=False)
         if self.throwaway:
             shutil.rmtree(self.datadir, ignore_errors=True)
 

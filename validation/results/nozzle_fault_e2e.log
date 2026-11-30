@@ -1,0 +1,27 @@
+[main 20:38:00] end-to-end run 20261103T0600Z-s1-nozzle_fault: 4.0 sim-h at 300x
+[main 20:38:01] the oracle expects 7617 stored messages: {'state_events': 2200, 'intervals': 2194, 'boards': 343, 'station_counts': 1440, 'buffer_snapshots': 1440}
+[main 20:38:01] database: local PostgreSQL on 127.0.0.1:54329, data in .runtime\pgdata
+[main 20:38:05] broker: amqtt (no mosquitto on PATH), TLS on localhost:8883
+[main 20:38:07] ingest: subscribed to smt/v1/#
+[main 20:38:10] opcua: opc.tcp://localhost:4840/smt/ (waits for the edge to subscribe)
+[main 20:38:21] edge: Node-RED on http://127.0.0.1:1880 (flow edge/flows.json)
+[main 20:38:27]     5 s  sim running  edge outbox 10  stored 201/7617  rejected 0
+[main 20:38:32]    10 s  sim running  edge outbox 9  stored 1096/7617  rejected 0
+[main 20:38:37]    15 s  sim running  edge outbox 17  stored 1953/7617  rejected 0
+[main 20:38:42]    20 s  sim running  edge outbox 0  stored 2758/7617  rejected 0
+[main 20:38:47]    25 s  sim running  edge outbox 13  stored 3559/7617  rejected 0
+[main 20:38:52]    30 s  sim running  edge outbox 0  stored 4308/7617  rejected 0
+[main 20:38:57]    35 s  sim running  edge outbox 23  stored 5192/7617  rejected 0
+[main 20:39:02]    40 s  sim running  edge outbox 21  stored 5683/7617  rejected 0
+[main 20:39:07]    45 s  sim running  edge outbox 19  stored 6512/7617  rejected 0
+[main 20:39:12]    50 s  sim running  edge outbox 6  stored 7395/7617  rejected 0
+[main 20:39:17]    55 s  sim done  edge outbox 0  stored 7617/7617  rejected 0
+[main 20:39:17] received vs expected:
+[main 20:39:17]   state_events        2200 /   2200  ok
+[main 20:39:17]   intervals           2194 /   2194  ok
+[main 20:39:17]   boards               343 /    343  ok
+[main 20:39:17]   station_counts      1440 /   1440  ok
+[main 20:39:17]   buffer_snapshots    1440 /   1440  ok
+[main 20:39:18] counts / buffers snapshots: 2880 of 2880 equal the oracle exactly
+[main 20:39:18] compare_to_truth: the L4 views match the simulator (INTERFACES section 6 tolerances)
+[main 20:39:22] stopped; logs in .runtime\logs
