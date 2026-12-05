@@ -2,7 +2,15 @@
 
 *Shao-Chi Cheng · Aldrick Peter · Yi-Hung Ting*
 
-Surface-mount technology (SMT) assembly is the process used to build most modern printed circuit boards, and a typical line chains six machines together: a stencil printer, a solder paste inspection station, a pick-and-place machine, a reflow oven and two test stations. This repository holds our IIoT (Industrial Internet of Things) project: a working prototype that measures OEE (Overall Equipment Effectiveness) across such a line and shows where the losses come from. Since a real SMT line was not available to us, the data comes from a tick-based Python simulator that we built for the purpose. It models the machines, their consumables, wear, breakdowns and defects closely enough that OEE, first-pass yield and the downtime Pareto behave the way they do on a real line.
+## Project summary
+
+**Objective:** measure OEE (Overall Equipment Effectiveness) live across a six-station SMT (surface-mount technology) PCB assembly line, and show *why* time and boards are lost, not just how much.
+
+**Problem:** a single OEE number does not say whether the loss came from changeovers, empty feeders, paste defects or starved stations, and on a real line the true cause of a loss is rarely known, so a monitoring system is hard to validate. Since no real line was available, we built a deterministic Python simulator that keeps ground truth (each board's real defects and their origin) separate from what inspection observes.
+
+**What we built:** a full five-layer IIoT stack. The simulator is exposed over OPC UA, a Node-RED edge gateway turns tags into events and publishes them over MQTT/TLS, a PostgreSQL/TimescaleDB cloud layer computes OEE, first-pass yield and downtime Pareto as SQL views, and an Ignition Perspective dashboard displays them.
+
+**Result:** for three injected faults (stencil wear, feeder depletion, nozzle clog) the dashboard points to the injected root cause, and the database figures match the simulator's ground truth exactly.
 
 ![Live view of the two-line factory](docs/figures/viewer_factory.png)
 
@@ -109,6 +117,10 @@ python -m opcua_server --factory                                 # L2: OPC UA se
 ```
 
 In the viewer, Up/Down changes the simulation speed from 1x to 3600x, Space pauses, Tab selects a station, and Left/Right changes that station's speed. The last command writes the expected output of every interface for that run to `out/oracle/` (Section 7).
+
+### Sample dataset
+
+[`sample_data/`](sample_data/) holds small CSV outputs so the data can be inspected without running anything: an 8-hour baseline run and the 4-hour `nozzle_fault` run (seed 1), each with a board table, a state-change event log and the printed metrics report. [sample_data/README.md](sample_data/README.md) describes the columns and the command that regenerates each file.
 
 ### Running the whole stack on one machine (`main.py`)
 

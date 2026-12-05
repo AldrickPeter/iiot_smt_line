@@ -1,0 +1,47 @@
+Simulated 8 h in 0.95 s wall time (30,271x real time)
+Boards completed: 510  (63.8 boards/h)
+Event log entries: 3378
+
+Line OEE  63.3%   boards out 510   time 28800 s
+  bottleneck ideal cycle per product: CTRL-BOARD-A 38 s, SENSOR-BOARD-B 34 s, POWER-BOARD-C 32 s
+
+station     running  starved  blocked   avail    perf    qual     OEE    util  boards
+printer       46.7%     0.0%    38.5%   75.8%   97.6%   94.8%   70.2%   45.5%     596
+spi           41.7%     6.9%    49.4%   95.5%   98.3%  100.0%   93.9%   41.0%     591
+pnp           69.0%     5.3%    14.8%   86.4%   97.9%  100.0%   84.5%   67.6%     545
+reflow        63.2%    10.3%    15.9%   85.7%  100.0%   99.4%   85.2%   34.9%     536
+aoi           46.9%    35.4%    16.0%   96.6%   98.3%  100.0%   94.9%   46.1%     531
+ict           54.2%    32.0%     0.0%   79.8%   98.1%  100.0%   78.3%   53.2%     511
+
+Bottleneck: pnp (confirmed by upstream blocking / downstream starving)
+  mean active period: printer 53 s, spi 25 s, pnp 1534 s, reflow 24 s, aoi 31 s, ict 111 s
+
+Downtime Pareto:
+  ict        FIXTURE_CHANGE     3600.0 s  x4
+  pnp        FEEDER_CHANGE      2460.0 s  x4
+  printer    STENCIL_CHANGE     2400.0 s  x4
+  reflow     PROFILE_CHANGE     2400.0 s  x4
+  printer    STENCIL_WIPE       1475.0 s  x59
+  pnp        FEEDER_EMPTY        676.0 s  x1
+  reflow     HEATER_FAULT        640.0 s  x1
+  spi        PROGRAM_LOAD        480.0 s  x4
+  aoi        PROGRAM_LOAD        480.0 s  x4
+  printer    PASTE_LOW           404.0 s  x2
+  ict        FIXTURE_FAULT       356.0 s  x1
+  spi        VISION_FAULT         93.0 s  x1
+
+Quality: first-pass yield 90.3%   good 510   rework 55   scrap 0   (of 565 finished)
+  rejects by station: spi 40, aoi 14, ict 1
+  detected defects (blamed station, type):
+    printer    INSUFFICIENT_PASTE      31
+    reflow     TOMBSTONE                2
+    reflow     COLD_JOINT               1
+  ground truth check: escapes 5, false rejects 20, attribution accuracy 100.0%
+    true defects by origin: reflow 5, printer 35
+
+Diagnosis: bottleneck pnp
+  biggest throughput loss: pnp FEEDER_EMPTY (11 min, x1)
+  biggest quality loss:    INSUFFICIENT_PASTE blamed on printer (31 boards)
+
+Event log written to sample_data/baseline_8h_events.csv
+Board records written to sample_data/baseline_8h_boards.csv

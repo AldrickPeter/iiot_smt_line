@@ -1,0 +1,46 @@
+Scenario nozzle_fault: The pick-and-place vision check has been set too lenient (it only stops after 6 failed picks in a row instead of 3), and nozzle 1 clogs at t = 30 min. The clogged nozzle keeps placing parts with large offsets for a while before the machine notices, and so does any nozzle that clogs on its own later. Expected: misplacement defects blamed on pick-and-place top the defect Pareto, and the true defects trace back to clogged nozzles.
+
+Simulated 4 h in 0.56 s wall time (25,538x real time)
+Boards completed: 227  (56.8 boards/h)
+Event log entries: 2200
+
+Line OEE  59.9%   boards out 227   time 14400 s
+  bottleneck ideal cycle per product: CTRL-BOARD-A 38 s, SENSOR-BOARD-B 34 s, POWER-BOARD-C 32 s
+
+station     running  starved  blocked   avail    perf    qual     OEE    util  boards
+printer       57.2%     0.0%    35.4%   88.4%   97.3%   95.1%   81.8%   55.6%     364
+spi           50.7%     0.5%    48.8%  100.0%   98.1%  100.0%   98.1%   49.7%     358
+pnp           90.5%     0.3%     6.9%   97.6%   95.6%   74.4%   69.4%   86.6%     328
+reflow        91.1%     0.6%     0.0%   91.6%  100.0%   99.7%   91.3%   41.7%     320
+aoi           56.6%    43.4%     0.0%  100.0%   97.8%  100.0%   97.8%   55.4%     319
+ict           48.2%    51.8%     0.0%  100.0%   98.6%  100.0%   98.6%   47.5%     228
+
+Bottleneck: pnp (confirmed by upstream blocking / downstream starving)
+  mean active period: printer 38 s, spi 23 s, pnp 6682 s, reflow 22 s, aoi 27 s, ict 33 s
+
+Downtime Pareto:
+  reflow     HEATER_FAULT       1205.0 s  x1
+  printer    STENCIL_WIPE        900.0 s  x36
+  pnp        NOZZLE_CLOG         180.0 s  x2
+  printer    PASTE_LOW           175.5 s  x1
+  pnp        FEEDER_EMPTY        145.5 s  x1
+
+Quality: first-pass yield 66.2%   good 227   rework 104   scrap 12   (of 343 finished)
+  rejects by station: spi 24, aoi 91, ict 1
+  detected defects (blamed station, type):
+    pnp        MISPLACEMENT           124
+    printer    INSUFFICIENT_PASTE      18
+    reflow     TOMBSTONE                1
+  ground truth check: escapes 3, false rejects 14, attribution accuracy 100.0%
+    true defects by origin: reflow 2, pnp 130, printer 19
+
+Diagnosis: bottleneck pnp
+  biggest throughput loss: pnp NOZZLE_CLOG (3 min, x2)
+  biggest quality loss:    MISPLACEMENT blamed on pnp (124 boards)
+
+Scenario expects: {'defect': {'station': 'pnp', 'type': 'MISPLACEMENT'}}
+  applied at       0 s: set_clog_detection {'station': 'pnp', 'consecutive_fails': 6}
+  applied at    1800 s: clog_nozzle {'station': 'pnp', 'nozzle': 1}
+
+Event log written to sample_data/nozzle_fault_events.csv
+Board records written to sample_data/nozzle_fault_boards.csv
